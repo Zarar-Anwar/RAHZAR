@@ -42,11 +42,11 @@ export default function ContactPage() {
         title="Contact"
         text="Orders are confirmed on WhatsApp after payment. Social links and the business number live in one configuration file."
       />
-      <div className="mx-auto grid w-full max-w-6xl gap-12 px-5 py-14 md:px-8 lg:grid-cols-2">
+      <div className="mx-auto grid w-full max-w-6xl gap-12 px-4 py-12 sm:px-5 sm:py-14 md:px-8 lg:grid-cols-2">
         <section>
           <ul className="divide-y divide-gold/15 border-y border-gold/15">
             {channels.map((channel) => (
-              <li key={channel.label} className="flex items-center justify-between gap-4 py-4">
+              <li key={channel.label} className="flex flex-col items-start gap-3 py-4 sm:flex-row sm:items-center sm:justify-between">
                 <div>
                   <p className="text-[11px] uppercase tracking-[0.18em] text-gold">{channel.label}</p>
                   <p className="mt-1 text-sm break-all text-ivory/70">{channel.value}</p>
@@ -56,7 +56,7 @@ export default function ContactPage() {
                     href={channel.href}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="text-[11px] uppercase tracking-[0.16em] text-ivory hover:text-gold"
+                    className="inline-flex min-h-11 items-center text-[11px] uppercase tracking-[0.16em] text-ivory hover:text-gold"
                   >
                     Open
                   </a>

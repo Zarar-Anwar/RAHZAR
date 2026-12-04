@@ -30,10 +30,8 @@ export function PaymentInstructions({ order }: { order: PendingOrder }) {
     <div className="grid gap-10 lg:grid-cols-[1.15fr_0.85fr]">
       <section>
         <p className="eyebrow">Order {order.reference}</p>
-        <h2 className="mt-3 font-serif text-5xl text-ivory">Thank you</h2>
         <p className="mt-4 max-w-xl text-sm leading-7 text-ivory/75">
-          Thank you for choosing RAHZAR. Your order has been received. Please transfer the payable
-          amount to the account below.
+          Your order has been received. Please transfer the payable amount to the account below.
         </p>
         <p className="mt-4 inline-flex border border-gold/40 px-3 py-1 text-[11px] uppercase tracking-[0.18em] text-gold">
           Awaiting manual verification
@@ -41,10 +39,10 @@ export function PaymentInstructions({ order }: { order: PendingOrder }) {
 
         <dl className="mt-8 divide-y divide-gold/15 border border-gold/20">
           {accountRows.map((row) => (
-            <div key={row.label} className="flex items-center justify-between gap-4 px-4 py-4">
-              <div>
+            <div key={row.label} className="flex flex-col gap-3 px-4 py-4 sm:flex-row sm:items-center sm:justify-between">
+              <div className="min-w-0">
                 <dt className="text-[11px] uppercase tracking-[0.18em] text-ivory/50">{row.label}</dt>
-                <dd className="mt-1 text-sm text-ivory">{row.value}</dd>
+                <dd className="mt-1 text-sm break-all text-ivory">{row.value}</dd>
               </div>
               <CopyButton value={row.value} label={`Copy ${row.label}`} />
             </div>
@@ -67,13 +65,13 @@ export function PaymentInstructions({ order }: { order: PendingOrder }) {
         <ul className="mt-6 space-y-4 text-sm">
           {order.items.map((item) => (
             <li key={`${item.productId}-${item.size}`} className="flex justify-between gap-4">
-              <span>
+              <span className="min-w-0">
                 {item.name}
                 <span className="block text-ivory/55">
                   {item.brand} · {item.size} × {item.quantity}
                 </span>
               </span>
-              <span className="text-gold">{formatPkr(item.lineTotal)}</span>
+              <span className="shrink-0 text-gold">{formatPkr(item.lineTotal)}</span>
             </li>
           ))}
         </ul>
@@ -145,10 +143,11 @@ function CopyButton({ value, label }: { value: string; label: string }) {
     <button
       type="button"
       onClick={copy}
-      className="inline-flex items-center justify-center gap-2 border border-gold/40 px-3 py-2 text-[11px] uppercase tracking-[0.16em] text-ivory transition duration-300 hover:border-gold hover:text-gold"
+      aria-label={label}
+      className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 self-start border border-gold/40 px-3 py-2 text-[11px] uppercase tracking-[0.16em] text-ivory transition duration-300 hover:border-gold hover:text-gold"
     >
       {copied ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
-      {copied ? "Copied" : label}
+      {copied ? "Copied" : "Copy"}
     </button>
   );
 }

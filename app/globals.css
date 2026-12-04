@@ -14,12 +14,17 @@
 html {
   background: #080808;
   scroll-behavior: smooth;
+  text-size-adjust: 100%;
+  overflow-x: clip;
 }
 
 body {
   background: #080808;
   color: #f5f0e6;
   font-family: var(--font-sans);
+  overflow-x: clip;
+  padding-left: env(safe-area-inset-left);
+  padding-right: env(safe-area-inset-right);
 }
 
 ::selection {
@@ -33,15 +38,15 @@ body {
   }
 
   .btn-gold {
-    @apply inline-flex items-center justify-center gap-2 bg-gold px-6 py-3 text-center text-[11px] font-medium uppercase tracking-[0.18em] text-ink transition duration-300 hover:bg-ivory;
+    @apply inline-flex min-h-11 items-center justify-center gap-2 bg-gold px-6 py-3 text-center text-[11px] font-medium uppercase tracking-[0.18em] text-ink transition duration-300 hover:bg-ivory;
   }
 
   .btn-line {
-    @apply inline-flex items-center justify-center gap-2 border border-gold/40 px-6 py-3 text-center text-[11px] font-medium uppercase tracking-[0.18em] text-ivory transition duration-300 hover:border-gold hover:text-gold;
+    @apply inline-flex min-h-11 items-center justify-center gap-2 border border-gold/40 px-6 py-3 text-center text-[11px] font-medium uppercase tracking-[0.18em] text-ivory transition duration-300 hover:border-gold hover:text-gold;
   }
 
   .field {
-    @apply w-full border border-gold/25 bg-ink px-4 py-3 text-sm text-ivory outline-none transition placeholder:text-ivory/35 focus:border-gold;
+    @apply w-full border border-gold/25 bg-ink px-4 py-3 text-base text-ivory outline-none transition placeholder:text-ivory/35 focus:border-gold;
   }
 
   .label {
@@ -68,12 +73,28 @@ select.field {
   animation: page-in 0.55s ease;
 }
 
+@keyframes chat-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.chat-panel {
+  animation: chat-in 0.28s ease;
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
   }
 
-  .animate-page {
+  .animate-page,
+  .chat-panel {
     animation: none;
   }
 }

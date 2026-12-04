@@ -12,7 +12,9 @@ export function Logo({ className = "" }: { className?: string }) {
   }
 
   return (
-    <span className={`font-serif text-[1.35rem] tracking-[0.42em] text-gold ${className}`}>
+    <span
+      className={`font-serif text-[1.15rem] tracking-[0.22em] text-gold min-[380px]:text-[1.35rem] min-[380px]:tracking-[0.32em] md:tracking-[0.42em] ${className}`}
+    >
       RAHZAR
     </span>
   );

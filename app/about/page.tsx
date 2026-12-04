@@ -34,7 +34,7 @@ export default function AboutPage() {
   return (
     <>
       <PageIntro eyebrow="The house" title="About Us" />
-      <article className="mx-auto w-full max-w-6xl px-5 py-16 md:px-8">
+      <article className="mx-auto w-full max-w-6xl px-4 py-12 sm:px-5 sm:py-16 md:px-8">
         <p className="max-w-3xl font-serif text-3xl leading-snug text-ivory md:text-4xl">
           RAHZAR is where fragrance meets elegance. We bring you carefully selected original
           fragrances from renowned perfume houses, presented in premium decant sizes so you can

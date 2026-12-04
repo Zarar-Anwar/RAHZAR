@@ -61,7 +61,7 @@ export function ShopCatalog() {
   }, [brand, category, query, sort]);
 
   return (
-    <div className="mx-auto w-full max-w-6xl px-5 py-10 md:px-8">
+    <div className="mx-auto w-full max-w-6xl px-4 py-10 sm:px-5 md:px-8">
       <div className="grid gap-4 border border-gold/15 bg-matte p-4 md:grid-cols-[1.4fr_0.8fr_0.8fr]">
         <label className="relative block">
           <span className="sr-only">Search perfumes</span>
@@ -102,7 +102,7 @@ export function ShopCatalog() {
         </label>
       </div>
 
-      <div className="mt-5 flex flex-wrap gap-2">
+      <div className="mt-5 flex flex-wrap items-center gap-2">
         {(["All", ...siteConfig.categories] as const).map((item) => {
           const selected = category === item;
           return (
@@ -111,7 +111,7 @@ export function ShopCatalog() {
               type="button"
               aria-pressed={selected}
               onClick={() => selectCategory(item)}
-              className={`border px-4 py-2 text-[11px] uppercase tracking-[0.18em] transition duration-300 ${
+              className={`min-h-11 border px-4 py-2 text-[11px] uppercase tracking-[0.16em] transition duration-300 ${
                 selected
                   ? "border-gold bg-gold text-ink"
                   : "border-gold/25 text-ivory hover:border-gold"
@@ -121,7 +121,7 @@ export function ShopCatalog() {
             </button>
           );
         })}
-        <p className="ml-auto self-center text-xs tracking-[0.14em] text-ivory/50 uppercase">
+        <p className="w-full text-xs tracking-[0.14em] text-ivory/50 uppercase sm:ml-auto sm:w-auto">
           {visible.length} {visible.length === 1 ? "fragrance" : "fragrances"}
         </p>
       </div>

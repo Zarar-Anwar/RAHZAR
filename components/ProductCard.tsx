@@ -51,7 +51,7 @@ export function ProductCard({ product }: { product: Product }) {
                     setSize(option);
                     setNeedsSize(false);
                   }}
-                  className={`border px-1 py-2 text-center text-[11px] tracking-[0.08em] transition duration-300 ${
+                  className={`min-h-11 border px-1 py-2 text-center text-[11px] tracking-[0.04em] transition duration-300 ${
                     selected
                       ? "border-gold bg-gold text-ink"
                       : "border-gold/25 text-ivory hover:border-gold"
@@ -67,7 +67,7 @@ export function ProductCard({ product }: { product: Product }) {
           ) : null}
         </fieldset>
 
-        <div className="mt-5 flex flex-col gap-2 min-[420px]:flex-row">
+        <div className="mt-5 flex flex-col gap-2 sm:flex-row">
           <Link href={`/product/${product.slug}`} className="btn-line flex-1 px-3">
             View Details
           </Link>

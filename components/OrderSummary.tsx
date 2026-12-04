@@ -23,7 +23,7 @@ export function OrderSummary({
           <dt className="text-ivory/70">Delivery</dt>
           <dd>{formatPkr(totals.delivery)}</dd>
         </div>
-        <div className="flex items-center justify-between gap-4 border-t border-gold/20 pt-4">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-gold/20 pt-4">
           <dt className="text-[11px] uppercase tracking-[0.18em] text-gold">Grand total</dt>
           <dd className="font-serif text-2xl text-ivory">{formatPkr(totals.total)}</dd>
         </div>

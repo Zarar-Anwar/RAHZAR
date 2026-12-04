@@ -55,10 +55,10 @@ export default function HomePage() {
           alt=""
           className="absolute inset-0 h-full w-full object-cover"
         />
-        <div className="absolute inset-0 bg-gradient-to-r from-ink via-ink/88 to-ink/35" />
-        <div className="relative mx-auto w-full max-w-6xl px-5 py-28 md:px-8">
+        <div className="absolute inset-0 bg-gradient-to-b from-ink/85 via-ink/75 to-ink md:bg-gradient-to-r md:from-ink md:via-ink/88 md:to-ink/35" />
+        <div className="relative mx-auto w-full max-w-6xl px-4 py-28 sm:px-5 md:px-8">
           <p className="eyebrow">Arabian perfume decants</p>
-          <h1 className="mt-4 max-w-3xl font-serif text-[clamp(2.75rem,6vw,5.25rem)] leading-[0.95] text-ivory">
+          <h1 className="mt-4 max-w-3xl font-serif text-[clamp(2.4rem,9vw,5.25rem)] leading-[0.95] text-ivory">
             The Art of Fine Fragrance.
           </h1>
           <p className="mt-5 max-w-xl text-base leading-7 text-ivory/80 md:text-lg">
@@ -70,14 +70,14 @@ export default function HomePage() {
         </div>
       </section>
 
-      <section className="mx-auto w-full max-w-6xl px-5 py-20 md:px-8">
+      <section className="mx-auto w-full max-w-6xl px-4 py-16 sm:px-5 sm:py-20 md:px-8">
         <p className="eyebrow">Featured collections</p>
         <div className="mt-8 grid gap-4 md:grid-cols-3">
           {collections.map((collection) => (
             <Link
               key={collection.title}
               href={collection.href}
-              className="group relative flex min-h-80 items-end overflow-hidden border border-gold/15"
+              className="group relative flex min-h-56 items-end overflow-hidden border border-gold/15 sm:min-h-80"
             >
               <img
                 src={collection.image}
@@ -85,7 +85,7 @@ export default function HomePage() {
                 className="absolute inset-0 h-full w-full object-cover transition duration-700 group-hover:scale-105"
               />
               <span className="absolute inset-0 bg-gradient-to-t from-ink via-ink/20 to-transparent" />
-              <span className="relative p-6 font-serif text-4xl text-ivory transition duration-300 group-hover:text-gold">
+              <span className="relative p-6 font-serif text-3xl text-ivory transition duration-300 group-hover:text-gold sm:text-4xl">
                 {collection.title}
               </span>
             </Link>
@@ -94,13 +94,13 @@ export default function HomePage() {
       </section>
 
       <section className="border-y border-gold/15 bg-matte">
-        <div className="mx-auto w-full max-w-6xl px-5 py-20 md:px-8">
-          <div className="flex items-end justify-between gap-6">
+        <div className="mx-auto w-full max-w-6xl px-4 py-16 sm:px-5 sm:py-20 md:px-8">
+          <div className="flex flex-col items-start gap-4 sm:flex-row sm:items-end sm:justify-between">
             <div>
               <p className="eyebrow">Best sellers</p>
-              <h2 className="mt-3 font-serif text-5xl text-ivory">Chosen decants</h2>
+              <h2 className="mt-3 font-serif text-[clamp(2.25rem,8vw,3rem)] text-ivory">Chosen decants</h2>
             </div>
-            <Link href="/shop" className="hidden text-[11px] uppercase tracking-[0.2em] text-gold md:inline">
+            <Link href="/shop" className="text-[11px] uppercase tracking-[0.2em] text-gold">
               View all
             </Link>
           </div>
@@ -112,7 +112,7 @@ export default function HomePage() {
         </div>
       </section>
 
-      <section className="mx-auto w-full max-w-6xl px-5 py-20 md:px-8">
+      <section className="mx-auto w-full max-w-6xl px-4 py-16 sm:px-5 sm:py-20 md:px-8">
         <p className="eyebrow">Why RAHZAR</p>
         <div className="mt-8 grid gap-px bg-gold/15 sm:grid-cols-2 lg:grid-cols-4">
           {reasons.map((reason) => (
@@ -126,10 +126,10 @@ export default function HomePage() {
       </section>
 
       <section className="border-t border-gold/15">
-        <div className="mx-auto grid w-full max-w-6xl gap-8 px-5 py-20 md:grid-cols-[0.8fr_1.2fr] md:px-8">
+        <div className="mx-auto grid w-full max-w-6xl gap-8 px-4 py-16 sm:px-5 sm:py-20 md:grid-cols-[0.8fr_1.2fr] md:px-8">
           <p className="eyebrow">The house</p>
           <div>
-            <h2 className="font-serif text-4xl leading-tight text-ivory md:text-5xl">
+            <h2 className="font-serif text-[clamp(1.85rem,6vw,3rem)] leading-tight text-ivory">
               Premium Arabian and international perfumes, made approachable through carefully
               prepared decants.
             </h2>

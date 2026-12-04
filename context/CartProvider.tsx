@@ -98,7 +98,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
       {notice ? (
         <div
           role="status"
-          className="fixed right-4 bottom-4 z-[70] flex items-center gap-4 border border-gold/40 bg-matte px-4 py-3 text-sm text-ivory shadow-2xl"
+          className="fixed right-4 bottom-[calc(5.25rem+env(safe-area-inset-bottom))] left-4 z-[70] flex items-center justify-between gap-4 border border-gold/40 bg-matte px-4 py-3 text-sm text-ivory shadow-2xl sm:left-auto sm:max-w-sm"
         >
           <span>{notice}</span>
           <Link href="/cart" className="text-[11px] uppercase tracking-[0.18em] text-gold">

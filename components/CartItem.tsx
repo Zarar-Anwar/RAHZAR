@@ -11,7 +11,7 @@ export function CartItem({ line }: { line: ResolvedLine }) {
   const { product, size, quantity, unitPrice, lineTotal } = line;
 
   return (
-    <article className="grid grid-cols-[96px_1fr] gap-4 border-b border-gold/15 py-6 sm:grid-cols-[120px_1fr_auto]">
+    <article className="grid grid-cols-[88px_minmax(0,1fr)] gap-3 border-b border-gold/15 py-6 sm:grid-cols-[120px_minmax(0,1fr)_auto] sm:gap-4">
       <Link href={`/product/${product.slug}`} className="block border border-gold/15 bg-matte">
         <img src={product.image} alt="" className="aspect-[4/5] w-full object-cover" />
       </Link>
@@ -24,7 +24,7 @@ export function CartItem({ line }: { line: ResolvedLine }) {
         </h2>
         <p className="mt-2 text-sm text-ivory/70">Decant size {size}</p>
         <p className="mt-1 text-sm text-ivory/70">Unit price {formatPkr(unitPrice)}</p>
-        <div className="mt-4 flex items-center gap-3">
+        <div className="mt-4 flex flex-wrap items-center gap-3">
           <div className="flex border border-gold/30">
             <button
               type="button"

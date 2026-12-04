@@ -18,7 +18,7 @@ export function CartScreen() {
         title="Cart"
         text="Review each decant, then continue to checkout. Delivery is added once per order."
       />
-      <div className="mx-auto w-full max-w-6xl px-5 py-10 md:px-8">
+      <div className="mx-auto w-full max-w-6xl px-4 py-10 sm:px-5 md:px-8">
         {!ready ? (
           <p className="text-sm text-ivory/60">Opening your cart…</p>
         ) : lines.length === 0 && missing.length === 0 ? (

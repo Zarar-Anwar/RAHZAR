@@ -55,7 +55,7 @@ export function SocialLinks({ className = "" }: { className?: string }) {
       {links.map((link) => {
         const Icon = icons[link.id];
         const classNames =
-          "flex h-10 w-10 items-center justify-center border border-gold/25 text-ivory transition duration-300 hover:border-gold hover:text-gold";
+          "flex h-11 w-11 items-center justify-center border border-gold/25 text-ivory transition duration-300 hover:border-gold hover:text-gold";
 
         return (
           <li key={link.id}>

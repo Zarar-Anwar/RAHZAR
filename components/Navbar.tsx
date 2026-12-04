@@ -55,7 +55,7 @@ export function Navbar() {
         solid ? "border-b border-gold/20 bg-ink/95 backdrop-blur" : "bg-transparent"
       }`}
     >
-      <nav className="mx-auto flex h-20 w-full max-w-6xl items-center justify-between px-5 md:px-8">
+      <nav className="mx-auto flex h-16 w-full max-w-6xl items-center justify-between px-4 sm:h-20 sm:px-5 md:px-8">
         <Link href="/" aria-label="RAHZAR home" className="relative z-10">
           <Logo />
         </Link>
@@ -101,8 +101,8 @@ export function Navbar() {
       </nav>
 
       {open ? (
-        <div className="fixed inset-0 top-20 z-40 bg-ink md:hidden">
-          <ul className="flex flex-col px-6 py-8">
+        <div className="fixed inset-0 top-16 z-40 overflow-y-auto bg-ink sm:top-20 md:hidden">
+          <ul className="flex flex-col px-5 py-6 pb-[calc(6rem+env(safe-area-inset-bottom))]">
             {links.map((link) => (
               <li key={link.href} className="border-b border-gold/15">
                 <Link

@@ -15,7 +15,7 @@ const links = [
 export function Footer() {
   return (
     <footer className="mt-auto border-t border-gold/20 bg-ink">
-      <div className="mx-auto grid w-full max-w-6xl gap-10 px-5 py-14 md:grid-cols-[1.4fr_1fr_1fr] md:px-8">
+      <div className="mx-auto grid w-full max-w-6xl gap-10 px-4 py-14 sm:px-5 md:grid-cols-[1.4fr_1fr_1fr] md:px-8">
         <div>
           <Logo />
           <p className="mt-5 max-w-sm text-sm leading-7 text-ivory/70">
@@ -44,7 +44,7 @@ export function Footer() {
         </div>
       </div>
       <div className="border-t border-gold/15">
-        <p className="mx-auto w-full max-w-6xl px-5 py-5 text-xs tracking-[0.14em] text-ivory/50 uppercase md:px-8">
+        <p className="mx-auto w-full max-w-6xl px-4 py-5 pb-[calc(5.5rem+env(safe-area-inset-bottom))] text-xs tracking-[0.14em] text-ivory/50 uppercase sm:px-5 md:px-8">
           © {siteConfig.copyrightYear} RAHZAR. All rights reserved.
         </p>
       </div>

@@ -22,7 +22,7 @@ export function ProductDetail({ product }: { product: Product }) {
   }
 
   return (
-    <article className="mx-auto grid w-full max-w-6xl gap-10 px-5 py-28 md:px-8 lg:grid-cols-2 lg:py-32">
+    <article className="mx-auto grid w-full max-w-6xl gap-8 px-4 py-24 sm:gap-10 sm:px-5 sm:py-28 md:px-8 lg:grid-cols-2 lg:py-32">
       <div className="border border-gold/15 bg-matte">
         <img
           src={product.image}
@@ -32,7 +32,9 @@ export function ProductDetail({ product }: { product: Product }) {
       </div>
       <div>
         <p className="eyebrow">{product.brand}</p>
-        <h1 className="mt-3 font-serif text-5xl leading-none text-ivory md:text-6xl">{product.name}</h1>
+        <h1 className="mt-3 font-serif text-[clamp(2.5rem,10vw,3.75rem)] leading-none text-ivory md:text-6xl">
+          {product.name}
+        </h1>
         <p className="mt-4 text-sm uppercase tracking-[0.22em] text-muted">{product.category}</p>
         <p className="mt-6 max-w-xl text-base leading-8 text-ivory/75">{product.description}</p>
 
@@ -52,7 +54,7 @@ export function ProductDetail({ product }: { product: Product }) {
                     setSize(option);
                     setNeedsSize(false);
                   }}
-                  className={`flex items-center justify-between border px-4 py-4 text-left transition duration-300 ${
+                  className={`flex min-h-14 items-center justify-between gap-3 border px-4 py-4 text-left transition duration-300 ${
                     selected ? "border-gold bg-gold/10" : "border-gold/25 hover:border-gold"
                   }`}
                 >

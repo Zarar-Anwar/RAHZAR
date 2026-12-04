@@ -21,7 +21,7 @@ export function PaymentScreen() {
         title="Thank you"
         text="Transfer the payable amount to the account below. After payment, send your screenshot on WhatsApp."
       />
-      <div className="mx-auto w-full max-w-6xl px-5 py-10 md:px-8">
+      <div className="mx-auto w-full max-w-6xl px-4 py-10 sm:px-5 md:px-8">
         {order === undefined ? (
           <p className="text-sm text-ivory/60">Loading your order…</p>
         ) : order === null ? (
