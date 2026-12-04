@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 800">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#1a1a1a"/>
+      <stop offset="100%" stop-color="#080808"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="50%" cy="46%" r="42%">
+      <stop offset="0%" stop-color="#C8A96A" stop-opacity="0.22"/>
+      <stop offset="100%" stop-color="#C8A96A" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="glass" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#3a3326"/>
+      <stop offset="42%" stop-color="#121212"/>
+      <stop offset="100%" stop-color="#241f16"/>
+    </linearGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#F3E6C4"/>
+      <stop offset="48%" stop-color="#C8A96A"/>
+      <stop offset="100%" stop-color="#8C7340"/>
+    </linearGradient>
+  </defs>
+  <rect width="640" height="800" fill="url(#bg)"/>
+  <circle cx="320" cy="430" r="230" fill="url(#glow)"/>
+  <rect x="48" y="48" width="544" height="704" fill="none" stroke="#C8A96A" stroke-opacity="0.35"/>
+  <rect x="236" y="150" width="48" height="34" rx="4" fill="url(#gold)"/><rect x="250" y="184" width="20" height="46" fill="url(#gold)"/><path d="M180 250c0-18 28-28 80-28s80 10 80 28c28 40 48 150 36 390H144c-12-240 8-350 36-390z" fill="url(#glass)" stroke="#C8A96A" stroke-width="2"/><path d="M210 300c8 80 6 220-4 300" stroke="#F5F0E6" stroke-opacity=".2" stroke-width="10"/>
+  <text x="320" y="742" text-anchor="middle" fill="#C8A96A" font-family="Georgia, serif" font-size="18" letter-spacing="8">RAHZAR</text>
+</svg>

@@ -1,0 +1,55 @@
+import type { Category } from "@/config/site";
+
+export const DECANT_SIZES = ["2ml", "5ml", "10ml", "15ml"] as const;
+
+export type DecantSize = (typeof DECANT_SIZES)[number];
+
+export type Product = {
+  id: string;
+  slug: string;
+  brand: string;
+  name: string;
+  category: Category;
+  description: string;
+  image: string;
+  featured: boolean;
+  sizes: Record<DecantSize, number>;
+};
+
+export type CartItem = {
+  productId: string;
+  size: DecantSize;
+  quantity: number;
+};
+
+export type CustomerDetails = {
+  fullName: string;
+  mobile: string;
+  whatsapp: string;
+  address: string;
+  city: string;
+  notes: string;
+};
+
+export type OrderLine = {
+  productId: string;
+  slug: string;
+  name: string;
+  brand: string;
+  size: DecantSize;
+  quantity: number;
+  unitPrice: number;
+  lineTotal: number;
+};
+
+/** Frontend order snapshot. Payment is never marked complete here. */
+export type PendingOrder = {
+  reference: string;
+  createdAt: string;
+  status: "awaiting_payment";
+  customer: CustomerDetails;
+  items: OrderLine[];
+  subtotal: number;
+  delivery: number;
+  total: number;
+};

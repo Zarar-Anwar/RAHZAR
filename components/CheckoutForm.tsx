@@ -1,0 +1,199 @@
+"use client";
+
+import { useRouter } from "next/navigation";
+import { useState } from "react";
+import { useCart } from "@/context/CartProvider";
+import { resolveCart } from "@/lib/cart";
+import { createOrderReference, savePendingOrder } from "@/lib/order";
+import { orderTotals } from "@/lib/pricing";
+import { digitsOnly } from "@/lib/whatsapp";
+import type { CustomerDetails } from "@/lib/types";
+
+type FieldName = keyof CustomerDetails;
+type Errors = Partial<Record<FieldName, string>>;
+
+const emptyCustomer: CustomerDetails = {
+  fullName: "",
+  mobile: "",
+  whatsapp: "",
+  address: "",
+  city: "",
+  notes: "",
+};
+
+function validate(customer: CustomerDetails): Errors {
+  const errors: Errors = {};
+  if (customer.fullName.trim().length < 3) {
+    errors.fullName = "Enter your full name.";
+  }
+  if (digitsOnly(customer.mobile).length < 10) {
+    errors.mobile = "Enter a mobile number with at least 10 digits.";
+  }
+  if (digitsOnly(customer.whatsapp).length < 10) {
+    errors.whatsapp = "Enter a WhatsApp number with at least 10 digits.";
+  }
+  if (customer.address.trim().length < 8) {
+    errors.address = "Enter the complete delivery address.";
+  }
+  if (customer.city.trim().length < 2) {
+    errors.city = "Enter the delivery city.";
+  }
+  return errors;
+}
+
+export function CheckoutForm() {
+  const router = useRouter();
+  const { items, clearCart } = useCart();
+  const [customer, setCustomer] = useState<CustomerDetails>(emptyCustomer);
+  const [errors, setErrors] = useState<Errors>({});
+
+  function update(field: FieldName, value: string) {
+    setCustomer((current) => ({ ...current, [field]: value }));
+    setErrors((current) => ({ ...current, [field]: undefined }));
+  }
+
+  function submit(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const nextErrors = validate(customer);
+    setErrors(nextErrors);
+    if (Object.keys(nextErrors).length > 0) return;
+
+    const { lines, subtotal } = resolveCart(items);
+    if (lines.length === 0) return;
+
+    const totals = orderTotals(subtotal);
+    savePendingOrder({
+      reference: createOrderReference(),
+      createdAt: new Date().toISOString(),
+      status: "awaiting_payment",
+      customer: {
+        ...customer,
+        fullName: customer.fullName.trim(),
+        address: customer.address.trim(),
+        city: customer.city.trim(),
+        notes: customer.notes.trim(),
+      },
+      items: lines.map((line) => ({
+        productId: line.product.id,
+        slug: line.product.slug,
+        name: line.product.name,
+        brand: line.product.brand,
+        size: line.size,
+        quantity: line.quantity,
+        unitPrice: line.unitPrice,
+        lineTotal: line.lineTotal,
+      })),
+      subtotal: totals.subtotal,
+      delivery: totals.delivery,
+      total: totals.total,
+    });
+    clearCart();
+    router.push("/checkout/payment");
+  }
+
+  return (
+    <form onSubmit={submit} noValidate className="space-y-5">
+      <Field
+        id="fullName"
+        label="Full name"
+        value={customer.fullName}
+        error={errors.fullName}
+        autoComplete="name"
+        onChange={(value) => update("fullName", value)}
+      />
+      <div className="grid gap-5 sm:grid-cols-2">
+        <Field
+          id="mobile"
+          label="Mobile number"
+          value={customer.mobile}
+          error={errors.mobile}
+          autoComplete="tel"
+          inputMode="tel"
+          onChange={(value) => update("mobile", value)}
+        />
+        <Field
+          id="whatsapp"
+          label="WhatsApp number"
+          value={customer.whatsapp}
+          error={errors.whatsapp}
+          autoComplete="tel"
+          inputMode="tel"
+          onChange={(value) => update("whatsapp", value)}
+        />
+      </div>
+      <label className="block" htmlFor="address">
+        <span className="label">Complete delivery address</span>
+        <textarea
+          id="address"
+          value={customer.address}
+          onChange={(event) => update("address", event.target.value)}
+          rows={4}
+          className="field resize-y"
+          autoComplete="street-address"
+        />
+        {errors.address ? <ErrorText>{errors.address}</ErrorText> : null}
+      </label>
+      <Field
+        id="city"
+        label="City"
+        value={customer.city}
+        error={errors.city}
+        autoComplete="address-level2"
+        onChange={(value) => update("city", value)}
+      />
+      <label className="block" htmlFor="notes">
+        <span className="label">Order notes (optional)</span>
+        <textarea
+          id="notes"
+          value={customer.notes}
+          onChange={(event) => update("notes", event.target.value)}
+          rows={3}
+          className="field resize-y"
+        />
+      </label>
+      <button type="submit" className="btn-gold w-full">
+        Complete Order
+      </button>
+      <p className="text-xs leading-5 text-ivory/50">
+        Completing the order does not confirm payment. You will see a thank-you message with the bank account.
+      </p>
+    </form>
+  );
+}
+
+function Field({
+  id,
+  label,
+  value,
+  error,
+  onChange,
+  autoComplete,
+  inputMode,
+}: {
+  id: string;
+  label: string;
+  value: string;
+  error?: string;
+  onChange: (value: string) => void;
+  autoComplete?: string;
+  inputMode?: "tel" | "text";
+}) {
+  return (
+    <label className="block" htmlFor={id}>
+      <span className="label">{label}</span>
+      <input
+        id={id}
+        value={value}
+        onChange={(event) => onChange(event.target.value)}
+        className="field"
+        autoComplete={autoComplete}
+        inputMode={inputMode}
+      />
+      {error ? <ErrorText>{error}</ErrorText> : null}
+    </label>
+  );
+}
+
+function ErrorText({ children }: { children: string }) {
+  return <p className="mt-2 text-xs text-danger">{children}</p>;
+}
