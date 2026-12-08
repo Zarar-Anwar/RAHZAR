@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Cormorant_Garamond, Outfit } from "next/font/google";
 import { ChatbotWidget } from "@/components/chatbot/ChatbotWidget";
 import { Footer } from "@/components/Footer";
+import { MaintenanceNotice } from "@/components/MaintenanceNotice";
 import { Navbar } from "@/components/Navbar";
 import { siteConfig } from "@/config/site";
 import { CartProvider } from "@/context/CartProvider";
@@ -28,8 +29,8 @@ export const viewport: Viewport = {
 
 export const metadata: Metadata = {
   title: {
-    default: "RAHZAR | The Art of Fine Fragrance",
-    template: "%s · RAHZAR",
+    default: "RAHZAR",
+    template: "RAHZAR",
   },
   description: siteConfig.description,
 };
@@ -44,6 +45,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <body className="flex min-h-full flex-col">
         <CartProvider>
           <Navbar />
+          <MaintenanceNotice />
           <main className="flex-1">{children}</main>
           <Footer />
           <ChatbotWidget />

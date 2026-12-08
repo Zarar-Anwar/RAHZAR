@@ -1,23 +1,23 @@
 import { Droplets, Gem, Package, ShieldCheck } from "lucide-react";
 import Link from "next/link";
 import { ProductCard } from "@/components/ProductCard";
-import { getFeaturedProducts } from "@/data/products";
+import { getFeaturedProducts, products } from "@/data/products";
 
 const collections = [
   {
     title: "Men's Fragrances",
     href: "/shop?category=Men",
-    image: "/images/products/sample-01.svg",
+    image: products.find((product) => product.category === "Men")?.image ?? "/images/products/sample-01.svg",
   },
   {
     title: "Women's Fragrances",
     href: "/shop?category=Women",
-    image: "/images/products/sample-04.svg",
+    image: products.find((product) => product.category === "Women")?.image ?? "/images/products/sample-04.svg",
   },
   {
     title: "Unisex Fragrances",
     href: "/shop?category=Unisex",
-    image: "/images/products/sample-06.svg",
+    image: products.find((product) => product.category === "Unisex")?.image ?? "/images/products/sample-06.svg",
   },
 ] as const;
 

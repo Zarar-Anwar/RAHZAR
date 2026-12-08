@@ -1,4 +1,5 @@
 import { Minus, X } from "lucide-react";
+import { RobotMark } from "@/components/chatbot/RobotMark";
 
 export function ChatHeader({
   minimized,
@@ -11,9 +12,14 @@ export function ChatHeader({
 }) {
   return (
     <header className="flex items-center justify-between border-b border-gold/20 bg-ink px-4 py-3">
-      <div>
-        <p className="font-serif text-lg tracking-[0.28em] text-gold">RAHZAR</p>
-        <p className="text-[10px] uppercase tracking-[0.18em] text-ivory/50">Fragrance assistant</p>
+      <div className="flex items-center gap-3">
+        <span className="flex h-10 w-10 items-center justify-center border border-gold/40 text-gold">
+          <RobotMark className="h-6 w-6" />
+        </span>
+        <div>
+          <p className="font-serif text-lg tracking-[0.28em] text-gold">RAHZAR</p>
+          <p className="text-[10px] uppercase tracking-[0.18em] text-ivory/50">Fragrance assistant</p>
+        </div>
       </div>
       <div className="flex items-center gap-1">
         <button

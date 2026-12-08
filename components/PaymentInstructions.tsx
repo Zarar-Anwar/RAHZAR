@@ -19,7 +19,7 @@ export function PaymentInstructions({ order }: { order: PendingOrder }) {
   const [thanksOpen, setThanksOpen] = useState(false);
 
   function completeOrder() {
-    if (thanksOpen) return;
+    if (!siteConfig.acceptingOrders || thanksOpen) return;
     setThanksOpen(true);
     window.setTimeout(() => {
       router.push("/shop");
@@ -51,7 +51,12 @@ export function PaymentInstructions({ order }: { order: PendingOrder }) {
         <p className="mt-4 border border-[#ff5a5a]/70 bg-[#ff5a5a]/10 px-4 py-4 text-sm leading-7 text-[#ff5a5a]">
           After payment, send your payment screenshot to us on WhatsApp.
         </p>
-        <button type="button" onClick={completeOrder} className="btn-gold mt-6 w-full">
+        <button
+          type="button"
+          onClick={completeOrder}
+          className="btn-gold mt-6 w-full"
+          disabled={!siteConfig.acceptingOrders}
+        >
           Complete
         </button>
         <p className="mt-4 text-sm leading-7 text-ivory/60">

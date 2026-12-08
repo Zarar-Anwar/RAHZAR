@@ -75,7 +75,7 @@ export function ContactForm() {
             This form is not connected to a server yet, so the message stays on this page.
             {siteConfig.whatsappNumber
               ? " Continue the conversation on WhatsApp."
-              : " Add a WhatsApp number in config/site.ts, or send it once that chat is ready."}
+              : " Add a WhatsApp number in config/business.json, or send it once that chat is ready."}
           </p>
           {whatsapp ? (
             <a href={whatsapp} target="_blank" rel="noopener noreferrer" className="btn-line mt-4">

@@ -400,7 +400,7 @@ export function showContact(conversation: Conversation, label = "Contact Our Tea
     "You can reach the house from the contact page.",
     number
       ? `WhatsApp: ${number}`
-      : "The business WhatsApp number is not set yet. Add it in config/site.ts.",
+      : "The business WhatsApp number is not set yet. Add it in config/business.json.",
   ];
   const links: ChatLink[] = [{ href: "/contact", label: "Contact page" }];
   if (href) links.unshift({ href, label: "Open WhatsApp" });

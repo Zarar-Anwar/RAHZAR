@@ -33,7 +33,9 @@ export function ProductCard({ product }: { product: Product }) {
         <p className="text-[11px] uppercase tracking-[0.28em] text-muted">{product.brand}</p>
         <h3 className="mt-2 font-serif text-[1.7rem] leading-tight text-ivory">{product.name}</h3>
         <p className="mt-2 text-sm text-ivory/60">{product.category}</p>
-        <p className="mt-3 text-sm text-gold">From {formatPkr(fromPrice(product))}</p>
+        <p className="mt-3 text-sm text-gold">
+          {size ? formatPkr(product.sizes[size]) : `From ${formatPkr(fromPrice(product))}`}
+        </p>
 
         <fieldset className="mt-4">
           <legend className="text-[11px] uppercase tracking-[0.18em] text-ivory/55">
@@ -51,13 +53,14 @@ export function ProductCard({ product }: { product: Product }) {
                     setSize(option);
                     setNeedsSize(false);
                   }}
-                  className={`min-h-11 border px-1 py-2 text-center text-[11px] tracking-[0.04em] transition duration-300 ${
+                  className={`min-h-11 border px-1 py-2 text-center text-[11px] leading-4 tracking-[0.04em] transition duration-300 ${
                     selected
                       ? "border-gold bg-gold text-ink"
                       : "border-gold/25 text-ivory hover:border-gold"
                   }`}
                 >
-                  {option}
+                  <span className="block">{option}</span>
+                  <span className="block">{formatPkr(product.sizes[option])}</span>
                 </button>
               );
             })}

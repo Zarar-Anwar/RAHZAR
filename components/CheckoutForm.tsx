@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { siteConfig } from "@/config/site";
 import { useCart } from "@/context/CartProvider";
 import { resolveCart } from "@/lib/cart";
 import { createOrderReference, savePendingOrder } from "@/lib/order";
@@ -54,6 +55,7 @@ export function CheckoutForm() {
 
   function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (!siteConfig.acceptingOrders) return;
     const nextErrors = validate(customer);
     setErrors(nextErrors);
     if (Object.keys(nextErrors).length > 0) return;
@@ -151,7 +153,7 @@ export function CheckoutForm() {
           className="field resize-y"
         />
       </label>
-      <button type="submit" className="btn-gold w-full">
+      <button type="submit" className="btn-gold w-full" disabled={!siteConfig.acceptingOrders}>
         Complete Order
       </button>
       <p className="text-xs leading-5 text-ivory/50">

@@ -1,7 +1,7 @@
 "use client";
 
-import { Sparkles } from "lucide-react";
 import { useEffect, useState } from "react";
+import { RobotMark } from "@/components/chatbot/RobotMark";
 import { ChatWindow } from "@/components/chatbot/ChatWindow";
 import { useCart } from "@/context/CartProvider";
 import { applyAction, createConversation, actionFromText, loadConversation, saveConversation } from "@/lib/chatbot/engine";
@@ -73,7 +73,7 @@ export function ChatbotWidget() {
           open ? "max-sm:hidden" : ""
         }`}
       >
-        <Sparkles className="h-6 w-6" strokeWidth={1.5} />
+        <RobotMark />
       </button>
     </>
   );

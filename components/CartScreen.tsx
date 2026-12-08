@@ -4,6 +4,7 @@ import Link from "next/link";
 import { CartItem } from "@/components/CartItem";
 import { OrderSummary } from "@/components/OrderSummary";
 import { PageIntro } from "@/components/PageIntro";
+import { siteConfig } from "@/config/site";
 import { useCart } from "@/context/CartProvider";
 import { resolveCart } from "@/lib/cart";
 
@@ -44,9 +45,15 @@ export function CartScreen() {
             <OrderSummary
               subtotal={subtotal}
               action={
-                <Link href="/checkout" className="btn-gold w-full">
-                  Proceed to Checkout
-                </Link>
+                siteConfig.acceptingOrders ? (
+                  <Link href="/checkout" className="btn-gold w-full">
+                    Proceed to Checkout
+                  </Link>
+                ) : (
+                  <button type="button" className="btn-gold w-full" disabled>
+                    Proceed to Checkout
+                  </button>
+                )
               }
             />
           </div>

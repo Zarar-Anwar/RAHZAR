@@ -72,7 +72,7 @@ export function SocialLinks({ className = "" }: { className?: string }) {
             ) : (
               <span
                 aria-label={`${link.label} is not configured yet`}
-                title={`Add the ${link.label} link in config/site.ts`}
+                title={`Add the ${link.label} link in config/business.json`}
                 className={`${classNames} cursor-not-allowed opacity-40 hover:border-gold/25 hover:text-ivory`}
               >
                 <Icon />

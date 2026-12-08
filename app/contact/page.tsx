@@ -16,22 +16,22 @@ export default function ContactPage() {
     {
       label: "WhatsApp",
       href: whatsapp,
-      value: siteConfig.whatsappNumber || "Add the number in config/site.ts",
+      value: siteConfig.whatsappNumber || "Add the number in config/business.json",
     },
     {
       label: "Instagram",
       href: siteConfig.social.instagram,
-      value: siteConfig.social.instagram || "Add the link in config/site.ts",
+      value: siteConfig.social.instagram || "Add the link in config/business.json",
     },
     {
       label: "Facebook",
       href: siteConfig.social.facebook,
-      value: siteConfig.social.facebook || "Add the link in config/site.ts",
+      value: siteConfig.social.facebook || "Add the link in config/business.json",
     },
     {
       label: "TikTok",
       href: siteConfig.social.tiktok,
-      value: siteConfig.social.tiktok || "Add the link in config/site.ts",
+      value: siteConfig.social.tiktok || "Add the link in config/business.json",
     },
   ];
 

@@ -1,6 +1,7 @@
+import business from "@/config/business.json";
+
 /**
- * House settings. Replace the empty contact fields and bank placeholders
- * before taking orders. Do not commit real secrets beyond public payment details.
+ * House settings. Bank account and contact links live in config/business.json.
  */
 export const siteConfig = {
   name: "RAHZAR",
@@ -10,21 +11,15 @@ export const siteConfig = {
   description:
     "RAHZAR is where fragrance meets elegance. Carefully selected original fragrances, presented in premium decant sizes.",
   deliveryCharge: 400,
-  /**
-   * Digits only, with country code, without a plus sign.
-   * Example shape: 923001234567
-   */
-  whatsappNumber: "",
-  bank: {
-    name: "[BANK NAME]",
-    accountTitle: "[ACCOUNT TITLE]",
-    accountNumber: "[ACCOUNT NUMBER]",
-    iban: "[IBAN]",
-  },
+  acceptingOrders: business.acceptingOrders,
+  maintenanceNotice: business.maintenanceNotice,
+  /** Digits only, with country code, without a plus sign. Example: 923001234567 */
+  whatsappNumber: business.whatsappNumber,
+  bank: business.bank,
   social: {
-    instagram: "",
-    facebook: "",
-    tiktok: "",
+    instagram: business.instagram,
+    facebook: business.facebook,
+    tiktok: business.tiktok,
   },
   brands: ["Lattafa", "Afnan", "Rasasi", "Ahmed Al Maghribi"],
   categories: ["Men", "Women", "Unisex"] as const,

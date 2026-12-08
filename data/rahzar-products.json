@@ -1,0 +1,244 @@
+{
+  "catalogVersion": 1,
+  "brand": "RAHZAR",
+  "currency": "PKR",
+  "delivery": {
+    "chargePKR": 400,
+    "chargeType": "per_order",
+    "includedInProductPrices": false
+  },
+  "inventoryPlan": {
+    "sourceBottleVolumeMl": 100,
+    "decantsPerProduct": {
+      "2ml": 5,
+      "5ml": 3,
+      "10ml": 3,
+      "15ml": 3
+    },
+    "totalDecantsPerProduct": 14
+  },
+  "products": [
+    {
+      "id": "lattafa-yara",
+      "name": "Yara",
+      "brand": "Lattafa",
+      "category": "women",
+      "audience": "Women",
+      "description": null,
+      "fragranceNotes": null,
+      "sizes": [
+        {
+          "ml": 2,
+          "pricePKR": 686,
+          "stock": 5
+        },
+        {
+          "ml": 5,
+          "pricePKR": 958,
+          "stock": 3
+        },
+        {
+          "ml": 10,
+          "pricePKR": 1412,
+          "stock": 3
+        },
+        {
+          "ml": 15,
+          "pricePKR": 1867,
+          "stock": 3
+        }
+      ],
+      "totalStock": 14,
+      "bottleVolumeMl": 100,
+      "authenticity": "Decanted from sealed original branded perfume",
+      "currency": "PKR",
+      "isActive": true
+    },
+    {
+      "id": "lattafa-the-kingdom",
+      "name": "The Kingdom",
+      "brand": "Lattafa",
+      "category": "women",
+      "audience": "Women",
+      "description": null,
+      "fragranceNotes": null,
+      "sizes": [
+        {
+          "ml": 2,
+          "pricePKR": 703,
+          "stock": 5
+        },
+        {
+          "ml": 5,
+          "pricePKR": 1001,
+          "stock": 3
+        },
+        {
+          "ml": 10,
+          "pricePKR": 1499,
+          "stock": 3
+        },
+        {
+          "ml": 15,
+          "pricePKR": 1996,
+          "stock": 3
+        }
+      ],
+      "totalStock": 14,
+      "bottleVolumeMl": 100,
+      "authenticity": "Decanted from sealed original branded perfume",
+      "currency": "PKR",
+      "isActive": true
+    },
+    {
+      "id": "afnan-9pm",
+      "name": "9PM",
+      "brand": "Afnan",
+      "category": "men",
+      "audience": "Men",
+      "description": null,
+      "fragranceNotes": null,
+      "sizes": [
+        {
+          "ml": 2,
+          "pricePKR": 732,
+          "stock": 5
+        },
+        {
+          "ml": 5,
+          "pricePKR": 1074,
+          "stock": 3
+        },
+        {
+          "ml": 10,
+          "pricePKR": 1643,
+          "stock": 3
+        },
+        {
+          "ml": 15,
+          "pricePKR": 2213,
+          "stock": 3
+        }
+      ],
+      "totalStock": 14,
+      "bottleVolumeMl": 100,
+      "authenticity": "Decanted from sealed original branded perfume",
+      "currency": "PKR",
+      "isActive": true
+    },
+    {
+      "id": "rasasi-hawas-ice",
+      "name": "Hawas Ice",
+      "brand": "Rasasi",
+      "category": "men",
+      "audience": "Men",
+      "description": null,
+      "fragranceNotes": null,
+      "sizes": [
+        {
+          "ml": 2,
+          "pricePKR": 764,
+          "stock": 5
+        },
+        {
+          "ml": 5,
+          "pricePKR": 1153,
+          "stock": 3
+        },
+        {
+          "ml": 10,
+          "pricePKR": 1802,
+          "stock": 3
+        },
+        {
+          "ml": 15,
+          "pricePKR": 2451,
+          "stock": 3
+        }
+      ],
+      "totalStock": 14,
+      "bottleVolumeMl": 100,
+      "authenticity": "Decanted from sealed original branded perfume",
+      "currency": "PKR",
+      "isActive": true
+    },
+    {
+      "id": "ahmed-al-maghribi-kaaf",
+      "name": "Kaaf",
+      "brand": "Ahmed Al Maghribi",
+      "category": "men",
+      "audience": "Men",
+      "description": null,
+      "fragranceNotes": null,
+      "sizes": [
+        {
+          "ml": 2,
+          "pricePKR": 720,
+          "stock": 5
+        },
+        {
+          "ml": 5,
+          "pricePKR": 1045,
+          "stock": 3
+        },
+        {
+          "ml": 10,
+          "pricePKR": 1586,
+          "stock": 3
+        },
+        {
+          "ml": 15,
+          "pricePKR": 2126,
+          "stock": 3
+        }
+      ],
+      "totalStock": 14,
+      "bottleVolumeMl": 100,
+      "authenticity": "Decanted from sealed original branded perfume",
+      "currency": "PKR",
+      "isActive": true
+    },
+    {
+      "id": "lattafa-khamrah-qahwa",
+      "name": "Khamrah Qahwa",
+      "brand": "Lattafa",
+      "category": "unisex",
+      "audience": "Unisex",
+      "description": null,
+      "fragranceNotes": null,
+      "sizes": [
+        {
+          "ml": 2,
+          "pricePKR": 720,
+          "stock": 5
+        },
+        {
+          "ml": 5,
+          "pricePKR": 1045,
+          "stock": 3
+        },
+        {
+          "ml": 10,
+          "pricePKR": 1586,
+          "stock": 3
+        },
+        {
+          "ml": 15,
+          "pricePKR": 2126,
+          "stock": 3
+        }
+      ],
+      "totalStock": 14,
+      "bottleVolumeMl": 100,
+      "authenticity": "Decanted from sealed original branded perfume",
+      "currency": "PKR",
+      "isActive": true
+    }
+  ],
+  "dataNotes": [
+    "Product selling prices are the RAHZAR prices calculated using the 40% markup discussed with the user.",
+    "Descriptions and fragrance notes were not specified in the available prior conversation, so they are intentionally null rather than invented.",
+    "Stock quantities reflect the planned split of one 100ml source bottle per product; update them as actual stock changes.",
+    "Supplier costs and production costs are intentionally excluded from this customer-facing catalog."
+  ]
+}
