@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Cormorant_Garamond, Outfit } from "next/font/google";
 import { ChatbotWidget } from "@/components/chatbot/ChatbotWidget";
 import { Footer } from "@/components/Footer";
+import { GoogleTag } from "@/components/GoogleTag";
 import { MaintenanceNotice } from "@/components/MaintenanceNotice";
 import { Navbar } from "@/components/Navbar";
 import { siteConfig } from "@/config/site";
@@ -43,6 +44,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       className={`${outfit.variable} ${cormorant.variable} h-full antialiased`}
     >
       <body className="flex min-h-full flex-col">
+        <GoogleTag />
         <CartProvider>
           <Navbar />
           <MaintenanceNotice />

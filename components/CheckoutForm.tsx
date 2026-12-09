@@ -5,7 +5,7 @@ import { useState } from "react";
 import { siteConfig } from "@/config/site";
 import { useCart } from "@/context/CartProvider";
 import { resolveCart } from "@/lib/cart";
-import { createOrderReference, savePendingOrder } from "@/lib/order";
+import { savePendingOrder } from "@/lib/order";
 import { orderTotals } from "@/lib/pricing";
 import { digitsOnly } from "@/lib/whatsapp";
 import type { CustomerDetails } from "@/lib/types";
@@ -47,48 +47,86 @@ export function CheckoutForm() {
   const { items, clearCart } = useCart();
   const [customer, setCustomer] = useState<CustomerDetails>(emptyCustomer);
   const [errors, setErrors] = useState<Errors>({});
+  const [submitError, setSubmitError] = useState("");
 
   function update(field: FieldName, value: string) {
     setCustomer((current) => ({ ...current, [field]: value }));
     setErrors((current) => ({ ...current, [field]: undefined }));
   }
 
-  function submit(event: React.FormEvent<HTMLFormElement>) {
+  async function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!siteConfig.acceptingOrders) return;
     const nextErrors = validate(customer);
     setErrors(nextErrors);
+    setSubmitError("");
     if (Object.keys(nextErrors).length > 0) return;
 
     const { lines, subtotal } = resolveCart(items);
     if (lines.length === 0) return;
+    if (!siteConfig.orderApiUrl) {
+      setSubmitError("The order service is not configured yet.");
+      return;
+    }
 
     const totals = orderTotals(subtotal);
-    savePendingOrder({
-      reference: createOrderReference(),
-      createdAt: new Date().toISOString(),
-      status: "awaiting_payment",
-      customer: {
-        ...customer,
-        fullName: customer.fullName.trim(),
-        address: customer.address.trim(),
-        city: customer.city.trim(),
-        notes: customer.notes.trim(),
-      },
-      items: lines.map((line) => ({
-        productId: line.product.id,
-        slug: line.product.slug,
-        name: line.product.name,
-        brand: line.product.brand,
-        size: line.size,
-        quantity: line.quantity,
-        unitPrice: line.unitPrice,
-        lineTotal: line.lineTotal,
-      })),
-      subtotal: totals.subtotal,
-      delivery: totals.delivery,
-      total: totals.total,
-    });
+    const customerDetails = {
+      ...customer,
+      fullName: customer.fullName.trim(),
+      address: customer.address.trim(),
+      city: customer.city.trim(),
+      notes: customer.notes.trim(),
+    };
+    const orderItems = lines.map((line) => ({
+      productId: line.product.id,
+      slug: line.product.slug,
+      name: line.product.name,
+      brand: line.product.brand,
+      size: line.size,
+      quantity: line.quantity,
+      unitPrice: line.unitPrice,
+      lineTotal: line.lineTotal,
+    }));
+
+    try {
+      const response = await fetch(`${siteConfig.orderApiUrl}/api/orders`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          customer: customerDetails,
+          items: orderItems,
+          subtotal: totals.subtotal,
+          delivery: totals.delivery,
+          total: totals.total,
+        }),
+      });
+      const saved = (await response.json().catch(() => null)) as {
+        reference?: string;
+        createdAt?: string;
+        subtotal?: number;
+        delivery?: number;
+        total?: number;
+        error?: string;
+      } | null;
+      if (!response.ok || !saved?.reference) {
+        setSubmitError(saved?.error || "The order could not be saved. Please try again.");
+        return;
+      }
+      savePendingOrder({
+        reference: saved.reference,
+        createdAt: saved.createdAt || new Date().toISOString(),
+        status: "awaiting_payment",
+        customer: customerDetails,
+        items: orderItems,
+        subtotal: saved.subtotal ?? totals.subtotal,
+        delivery: saved.delivery ?? totals.delivery,
+        total: saved.total ?? totals.total,
+      });
+    } catch {
+      setSubmitError("The order could not reach RAHZAR. Check your connection and try again.");
+      return;
+    }
+
     clearCart();
     router.push("/checkout/payment");
   }
@@ -156,6 +194,7 @@ export function CheckoutForm() {
       <button type="submit" className="btn-gold w-full" disabled={!siteConfig.acceptingOrders}>
         Complete Order
       </button>
+      {submitError ? <p className="text-sm text-danger">{submitError}</p> : null}
       <p className="text-xs leading-5 text-ivory/50">
         Completing the order does not confirm payment. You will see a thank-you message with the bank account.
       </p>

@@ -1,4 +1,5 @@
 {
+  "orderApiUrl": "http://localhost:4000",
   "acceptingOrders": false,
   "maintenanceNotice": "Website under maintenance. Please do not order.",
   "whatsappNumber": "+923447987464",
