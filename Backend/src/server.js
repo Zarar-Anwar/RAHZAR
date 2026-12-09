@@ -14,9 +14,11 @@ import { publishCatalogue, readBusiness, writeBusiness } from "./website-files.j
 
 const app = express();
 const port = Number(process.env.PORT || 4000);
+const host = process.env.HOST || "0.0.0.0";
 const deliveryCharge = Number(process.env.DELIVERY_CHARGE || 400);
 const hits = new Map();
 
+app.set("trust proxy", 1);
 app.use(express.json({ limit: "40kb" }));
 app.use(express.urlencoded({ extended: false }));
 
@@ -295,6 +297,6 @@ app.get("/", (_request, response) => {
   response.redirect("/admin");
 });
 
-app.listen(port, () => {
-  console.log(`RAHZAR admin listening on http://localhost:${port}/admin`);
+app.listen(port, host, () => {
+  console.log(`RAHZAR admin listening on http://${host}:${port}/admin`);
 });

@@ -1,0 +1,266 @@
+#!/usr/bin/env bash
+# Deploy RAHZAR on an Ubuntu or Debian droplet.
+# From this website folder, on the server:
+#   sudo bash deploy.sh
+#
+# DNS: point rahzarperfumes.pk and www.rahzarperfumes.pk at this droplet before
+# the certificate step. Re-run this script after you upload new code.
+
+set -euo pipefail
+
+DOMAIN="rahzarperfumes.pk"
+WWW="www.${DOMAIN}"
+EMAIL="${CERTBOT_EMAIL:-admin@${DOMAIN}}"
+APP_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+API_PORT="4000"
+SERVICE="rahzar-admin"
+NGINX_SITE="/etc/nginx/sites-available/rahzar"
+
+if [[ "${EUID}" -ne 0 ]]; then
+  echo "Run this as root: sudo bash deploy.sh"
+  exit 1
+fi
+
+if ! command -v apt-get >/dev/null 2>&1; then
+  echo "This script supports Ubuntu and Debian (apt)."
+  exit 1
+fi
+
+if [[ ! -f "${APP_DIR}/Frontend/package.json" || ! -f "${APP_DIR}/Backend/package.json" ]]; then
+  echo "Frontend and Backend were not found next to deploy.sh."
+  exit 1
+fi
+
+export DEBIAN_FRONTEND=noninteractive
+
+echo "Installing nginx, certificates, and Node.js..."
+apt-get update
+apt-get install -y nginx certbot python3-certbot-nginx curl ca-certificates openssl
+
+if ! command -v node >/dev/null 2>&1 || ! node -e "process.exit(Number(process.versions.node.split('.')[0]) >= 22 ? 0 : 1)"; then
+  curl -fsSL https://deb.nodesource.com/setup_22.x | bash -
+  apt-get install -y nodejs
+fi
+
+NODE_BIN="$(command -v node)"
+SQLITE_FLAG=""
+if ! "${NODE_BIN}" --input-type=module -e "import 'node:sqlite'" >/dev/null 2>&1; then
+  if "${NODE_BIN}" --experimental-sqlite --input-type=module -e "import 'node:sqlite'" >/dev/null 2>&1; then
+    SQLITE_FLAG="--experimental-sqlite"
+  else
+    echo "This Node.js build cannot open SQLite. Install Node.js 22 or newer."
+    exit 1
+  fi
+fi
+
+if ! id rahzar >/dev/null 2>&1; then
+  useradd --system --home "${APP_DIR}" --shell /usr/sbin/nologin rahzar
+fi
+
+ENV_FILE="${APP_DIR}/Backend/.env"
+if [[ ! -f "${ENV_FILE}" ]]; then
+  ADMIN_PASSWORD="$(openssl rand -base64 18 | tr -d '/+=' | cut -c1-20)"
+  cat > "${ENV_FILE}" <<EOF
+PORT=${API_PORT}
+HOST=127.0.0.1
+SESSION_SECRET=$(openssl rand -hex 32)
+ADMIN_PASSWORD=${ADMIN_PASSWORD}
+DELIVERY_CHARGE=400
+EOF
+  chmod 600 "${ENV_FILE}"
+  echo "Created Backend/.env"
+  echo "Admin password (save this): ${ADMIN_PASSWORD}"
+else
+  grep -q '^HOST=' "${ENV_FILE}" || echo "HOST=127.0.0.1" >> "${ENV_FILE}"
+  grep -q '^PORT=' "${ENV_FILE}" || echo "PORT=${API_PORT}" >> "${ENV_FILE}"
+  chmod 600 "${ENV_FILE}"
+fi
+
+echo "Pointing the shop at https://${DOMAIN} ..."
+"${NODE_BIN}" --input-type=module -e "
+import { readFileSync, writeFileSync } from 'node:fs';
+const file = process.argv[1];
+const business = JSON.parse(readFileSync(file, 'utf8'));
+business.orderApiUrl = 'https://${DOMAIN}';
+writeFileSync(file, JSON.stringify(business, null, 2) + '\n');
+" "${APP_DIR}/Frontend/config/business.json"
+
+echo "Building the shop and installing the admin..."
+cd "${APP_DIR}/Frontend"
+if [[ -f package-lock.json ]]; then npm ci; else npm install; fi
+npm run build
+
+cd "${APP_DIR}/Backend"
+if [[ -f package-lock.json ]]; then npm ci --omit=dev; else npm install --omit=dev; fi
+mkdir -p data
+
+chown -R rahzar:rahzar "${APP_DIR}/Backend" "${APP_DIR}/Frontend/data" "${APP_DIR}/Frontend/config"
+if [[ -d "${APP_DIR}/../Products" ]]; then
+  chown -R rahzar:rahzar "${APP_DIR}/../Products"
+fi
+
+# Nginx must be able to walk to the static files without reading the API files.
+dir="${APP_DIR}"
+while [[ "${dir}" != "/" ]]; do
+  chmod o+x "${dir}"
+  dir="$(dirname "${dir}")"
+done
+chmod -R a+rX "${APP_DIR}/Frontend/out"
+chmod 750 "${APP_DIR}/Backend"
+chmod 600 "${ENV_FILE}"
+
+cat > "/etc/systemd/system/${SERVICE}.service" <<EOF
+[Unit]
+Description=RAHZAR order API and admin
+After=network.target
+
+[Service]
+Type=simple
+User=rahzar
+Group=rahzar
+WorkingDirectory=${APP_DIR}/Backend
+EnvironmentFile=${ENV_FILE}
+ExecStart=${NODE_BIN} ${SQLITE_FLAG} src/server.js
+Restart=on-failure
+RestartSec=3
+NoNewPrivileges=true
+
+[Install]
+WantedBy=multi-user.target
+EOF
+
+systemctl daemon-reload
+systemctl enable "${SERVICE}"
+systemctl restart "${SERVICE}"
+
+write_nginx() {
+  local cert_dir="/etc/letsencrypt/live/${DOMAIN}"
+  if [[ -f "${cert_dir}/fullchain.pem" ]]; then
+    cat > "${NGINX_SITE}" <<EOF
+server {
+    listen 80;
+    listen [::]:80;
+    server_name ${DOMAIN} ${WWW};
+    return 301 https://${DOMAIN}\$request_uri;
+}
+
+server {
+    listen 443 ssl;
+    listen [::]:443 ssl;
+    server_name ${WWW};
+    ssl_certificate ${cert_dir}/fullchain.pem;
+    ssl_certificate_key ${cert_dir}/privkey.pem;
+    return 301 https://${DOMAIN}\$request_uri;
+}
+
+server {
+    listen 443 ssl;
+    listen [::]:443 ssl;
+    server_name ${DOMAIN};
+
+    ssl_certificate ${cert_dir}/fullchain.pem;
+    ssl_certificate_key ${cert_dir}/privkey.pem;
+    include /etc/letsencrypt/options-ssl-nginx.conf;
+    ssl_dhparam /etc/letsencrypt/ssl-dhparams.pem;
+
+    root ${APP_DIR}/Frontend/out;
+    index index.html;
+    client_max_body_size 1m;
+
+    gzip on;
+    gzip_types text/css application/javascript application/json image/svg+xml;
+
+    location /api/ {
+        proxy_pass http://127.0.0.1:${API_PORT};
+        proxy_http_version 1.1;
+        proxy_set_header Host \$host;
+        proxy_set_header X-Real-IP \$remote_addr;
+        proxy_set_header X-Forwarded-For \$proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto \$scheme;
+    }
+
+    location /admin {
+        proxy_pass http://127.0.0.1:${API_PORT};
+        proxy_http_version 1.1;
+        proxy_set_header Host \$host;
+        proxy_set_header X-Real-IP \$remote_addr;
+        proxy_set_header X-Forwarded-For \$proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto \$scheme;
+    }
+
+    location / {
+        try_files \$uri \$uri.html \$uri/ =404;
+    }
+}
+EOF
+  else
+    cat > "${NGINX_SITE}" <<EOF
+server {
+    listen 80;
+    listen [::]:80;
+    server_name ${DOMAIN} ${WWW};
+
+    root ${APP_DIR}/Frontend/out;
+    index index.html;
+    client_max_body_size 1m;
+
+    location /api/ {
+        proxy_pass http://127.0.0.1:${API_PORT};
+        proxy_http_version 1.1;
+        proxy_set_header Host \$host;
+        proxy_set_header X-Real-IP \$remote_addr;
+        proxy_set_header X-Forwarded-For \$proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto \$scheme;
+    }
+
+    location /admin {
+        proxy_pass http://127.0.0.1:${API_PORT};
+        proxy_http_version 1.1;
+        proxy_set_header Host \$host;
+        proxy_set_header X-Real-IP \$remote_addr;
+        proxy_set_header X-Forwarded-For \$proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto \$scheme;
+    }
+
+    location / {
+        try_files \$uri \$uri.html \$uri/ =404;
+    }
+}
+EOF
+  fi
+}
+
+write_nginx
+ln -sfn "${NGINX_SITE}" /etc/nginx/sites-enabled/rahzar
+rm -f /etc/nginx/sites-enabled/default
+nginx -t
+systemctl enable nginx
+systemctl reload nginx
+
+if [[ ! -f "/etc/letsencrypt/live/${DOMAIN}/fullchain.pem" ]]; then
+  if certbot --nginx \
+    --non-interactive \
+    --agree-tos \
+    --email "${EMAIL}" \
+    --redirect \
+    -d "${DOMAIN}" \
+    -d "${WWW}"; then
+    write_nginx
+    nginx -t
+    systemctl reload nginx
+  else
+    echo "Certificate was not issued. Point ${DOMAIN} and ${WWW} at this server, then run: sudo bash deploy.sh"
+  fi
+fi
+
+if command -v ufw >/dev/null 2>&1; then
+  ufw allow OpenSSH
+  ufw allow 80/tcp
+  ufw allow 443/tcp
+  ufw --force enable
+fi
+
+echo
+echo "Shop:  https://${DOMAIN}"
+echo "Admin: https://${DOMAIN}/admin"
+echo "Orders stay off until acceptingOrders is true in Frontend/config/business.json, then run this script again."
