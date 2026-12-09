@@ -1,0 +1,106 @@
+import { existsSync, mkdirSync, readFileSync } from "node:fs";
+import path from "node:path";
+import { DatabaseSync } from "node:sqlite";
+import { fileURLToPath } from "node:url";
+
+const root = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
+const envPath = path.join(root, ".env");
+if (existsSync(envPath)) {
+  for (const line of readFileSync(envPath, "utf8").split(/\r?\n/)) {
+    const trimmed = line.trim();
+    if (!trimmed || trimmed.startsWith("#")) continue;
+    const eq = trimmed.indexOf("=");
+    if (eq === -1) continue;
+    const key = trimmed.slice(0, eq).trim();
+    if (!(key in process.env)) process.env[key] = trimmed.slice(eq + 1).trim();
+  }
+}
+const dataDir = path.join(root, "data");
+mkdirSync(dataDir, { recursive: true });
+
+export const db = new DatabaseSync(path.join(dataDir, "rahzar.db"));
+
+db.exec(`
+  PRAGMA foreign_keys = ON;
+  CREATE TABLE IF NOT EXISTS orders (
+    id INTEGER PRIMARY KEY,
+    reference TEXT NOT NULL UNIQUE,
+    created_at TEXT NOT NULL,
+    status TEXT NOT NULL,
+    full_name TEXT NOT NULL,
+    mobile TEXT NOT NULL,
+    whatsapp TEXT NOT NULL,
+    address TEXT NOT NULL,
+    city TEXT NOT NULL,
+    notes TEXT NOT NULL DEFAULT '',
+    admin_note TEXT NOT NULL DEFAULT '',
+    subtotal INTEGER NOT NULL,
+    delivery INTEGER NOT NULL,
+    total INTEGER NOT NULL
+  );
+  CREATE TABLE IF NOT EXISTS order_items (
+    id INTEGER PRIMARY KEY,
+    order_id INTEGER NOT NULL REFERENCES orders(id) ON DELETE CASCADE,
+    product_id TEXT NOT NULL,
+    slug TEXT NOT NULL,
+    name TEXT NOT NULL,
+    brand TEXT NOT NULL,
+    size TEXT NOT NULL,
+    quantity INTEGER NOT NULL,
+    unit_price INTEGER NOT NULL,
+    line_total INTEGER NOT NULL
+  );
+  CREATE TABLE IF NOT EXISTS products (
+    id TEXT PRIMARY KEY,
+    brand TEXT NOT NULL,
+    name TEXT NOT NULL,
+    category TEXT NOT NULL,
+    description TEXT NOT NULL,
+    active INTEGER NOT NULL DEFAULT 1,
+    price_2 INTEGER NOT NULL,
+    price_5 INTEGER NOT NULL,
+    price_10 INTEGER NOT NULL,
+    price_15 INTEGER NOT NULL,
+    stock_2 INTEGER NOT NULL DEFAULT 0,
+    stock_5 INTEGER NOT NULL DEFAULT 0,
+    stock_10 INTEGER NOT NULL DEFAULT 0,
+    stock_15 INTEGER NOT NULL DEFAULT 0
+  );
+  CREATE TABLE IF NOT EXISTS sessions (
+    token TEXT PRIMARY KEY,
+    created_at TEXT NOT NULL,
+    expires_at TEXT NOT NULL
+  );
+`);
+
+const productCount = db.prepare("SELECT COUNT(*) AS count FROM products").get();
+if (productCount.count === 0) {
+  const catalogPath = path.join(root, "..", "Frontend", "data", "rahzar-products.json");
+  const catalog = JSON.parse(readFileSync(catalogPath, "utf8"));
+  const insert = db.prepare(`
+    INSERT INTO products (
+      id, brand, name, category, description, active,
+      price_2, price_5, price_10, price_15,
+      stock_2, stock_5, stock_10, stock_15
+    ) VALUES (?, ?, ?, ?, ?, 1, ?, ?, ?, ?, ?, ?, ?, ?)
+  `);
+  for (const product of catalog.products) {
+    const price = (ml) => product.sizes.find((size) => size.ml === ml)?.pricePKR ?? 0;
+    const stock = (ml) => product.sizes.find((size) => size.ml === ml)?.stock ?? 0;
+    insert.run(
+      product.id,
+      product.brand,
+      product.name,
+      product.audience || product.category,
+      product.description || product.authenticity || "",
+      price(2),
+      price(5),
+      price(10),
+      price(15),
+      stock(2),
+      stock(5),
+      stock(10),
+      stock(15),
+    );
+  }
+}

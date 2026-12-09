@@ -1,0 +1,8 @@
+# Used when the Netlify site base directory is website/Frontend/.
+[build]
+  command = "npm run build"
+  publish = "out"
+
+[build.environment]
+  NODE_VERSION = "20"
+  NETLIFY_NEXT_PLUGIN_SKIP = "true"

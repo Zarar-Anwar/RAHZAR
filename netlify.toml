@@ -1,5 +1,6 @@
-# Used when the Netlify site base directory is website/.
+# Deploy from the website repo. The Next.js app is in Frontend/.
 [build]
+  base = "Frontend"
   command = "npm run build"
   publish = "out"
 
