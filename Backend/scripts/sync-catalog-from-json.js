@@ -1,0 +1,43 @@
+/**
+ * Copy prices and stock from Frontend/data/rahzar-products.json into SQLite,
+ * then write the JSON files back (same as saving every product in admin).
+ *
+ *   node scripts/sync-catalog-from-json.js
+ */
+import { readFileSync } from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { db } from "../src/db.js";
+import { publishCatalogue } from "../src/website-files.js";
+
+const root = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
+const catalogPath = path.join(root, "Frontend", "data", "rahzar-products.json");
+const catalog = JSON.parse(readFileSync(catalogPath, "utf8"));
+
+const update = db.prepare(`
+  UPDATE products
+  SET price_2 = ?, price_5 = ?, price_10 = ?, price_15 = ?,
+      stock_2 = ?, stock_5 = ?, stock_10 = ?, stock_15 = ?,
+      active = ?
+  WHERE id = ?
+`);
+
+for (const product of catalog.products) {
+  const price = (ml) => product.sizes.find((size) => size.ml === ml)?.pricePKR ?? 0;
+  const stock = (ml) => product.sizes.find((size) => size.ml === ml)?.stock ?? 0;
+  update.run(
+    price(2),
+    price(5),
+    price(10),
+    price(15),
+    stock(2),
+    stock(5),
+    stock(10),
+    stock(15),
+    product.isActive === false ? 0 : 1,
+    product.id,
+  );
+}
+
+publishCatalogue();
+console.log("SQLite catalogue synced from Frontend/data/rahzar-products.json");

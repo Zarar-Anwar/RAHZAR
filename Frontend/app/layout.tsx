@@ -7,6 +7,7 @@ import { MaintenanceNotice } from "@/components/MaintenanceNotice";
 import { Navbar } from "@/components/Navbar";
 import { siteConfig } from "@/config/site";
 import { CartProvider } from "@/context/CartProvider";
+import { CatalogProvider } from "@/context/CatalogProvider";
 import "./globals.css";
 
 const outfit = Outfit({
@@ -45,13 +46,15 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     >
       <body className="flex min-h-full flex-col">
         <GoogleTag />
-        <CartProvider>
-          <Navbar />
-          <MaintenanceNotice />
-          <main className="flex-1">{children}</main>
-          <Footer />
-          <ChatbotWidget />
-        </CartProvider>
+        <CatalogProvider>
+          <CartProvider>
+            <Navbar />
+            <MaintenanceNotice />
+            <main className="flex-1">{children}</main>
+            <Footer />
+            <ChatbotWidget />
+          </CartProvider>
+        </CatalogProvider>
       </body>
     </html>
   );

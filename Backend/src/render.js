@@ -342,8 +342,8 @@ export function productsPage(products, saved) {
     body: `
       <p class="eyebrow">Office catalogue</p>
       <h1>Decants</h1>
-      <p class="muted">Each size shows its price and how many decants are left. Save writes those sizes into the website product file.</p>
-      ${saved ? `<p class="saved">Website catalogue updated.</p>` : ""}
+      <p class="muted">Each size shows its price and how many decants are left. Save updates the live shop immediately (no rebuild needed).</p>
+      ${saved ? `<p class="saved">Catalogue saved. Shoppers see new prices after they refresh the site.</p>` : ""}
       <table class="catalogue"><tbody>${rows}</tbody></table>
     `,
   });

@@ -1,0 +1,45 @@
+import { staticProducts } from "@/data/products";
+import type { DecantSize, Product } from "@/lib/types";
+
+export type CatalogPatch = {
+  id: string;
+  sizes: Record<DecantSize, number>;
+};
+
+let liveProducts: Product[] | null = null;
+const listeners = new Set<() => void>();
+
+function notify() {
+  for (const listener of listeners) {
+    listener();
+  }
+}
+
+export function subscribeCatalog(listener: () => void) {
+  listeners.add(listener);
+  return () => {
+    listeners.delete(listener);
+  };
+}
+
+export function applyCatalogFromApi(patches: CatalogPatch[]) {
+  const byId = new Map(patches.map((patch) => [patch.id, patch]));
+  liveProducts = staticProducts
+    .filter((product) => byId.has(product.id))
+    .map((product) => {
+      const patch = byId.get(product.id)!;
+      return {
+        ...product,
+        sizes: { ...patch.sizes },
+      };
+    });
+  notify();
+}
+
+export function getCatalogProducts(): Product[] {
+  return liveProducts ?? staticProducts;
+}
+
+export function getProductFromCatalog(id: string) {
+  return getCatalogProducts().find((product) => product.id === id);
+}

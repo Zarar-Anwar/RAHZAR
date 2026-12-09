@@ -1,4 +1,4 @@
-import { getProductById } from "@/data/products";
+import { getProductFromCatalog } from "@/lib/catalog-store";
 import { lineTotal, unitPrice } from "@/lib/pricing";
 import type { CartItem, DecantSize, Product } from "@/lib/types";
 
@@ -21,7 +21,7 @@ export function resolveCart(items: CartItem[]) {
   const missing: CartItem[] = [];
 
   for (const item of items) {
-    const product = getProductById(item.productId);
+    const product = getProductFromCatalog(item.productId);
     if (!product || product.sizes[item.size] === undefined) {
       missing.push(item);
       continue;

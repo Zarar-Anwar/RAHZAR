@@ -5,7 +5,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { ProductGrid } from "@/components/ProductGrid";
 import { siteConfig, type Category } from "@/config/site";
-import { products } from "@/data/products";
+import { useCatalog } from "@/context/CatalogProvider";
 import { fromPrice } from "@/lib/pricing";
 
 type SortKey = "featured" | "price-asc" | "price-desc" | "name";
@@ -15,6 +15,7 @@ function isCategory(value: string | null): value is Category {
 }
 
 export function ShopCatalog() {
+  const { products } = useCatalog();
   const params = useSearchParams();
   const router = useRouter();
   const [query, setQuery] = useState("");
@@ -58,7 +59,7 @@ export function ShopCatalog() {
       if (a.featured !== b.featured) return a.featured ? -1 : 1;
       return a.name.localeCompare(b.name);
     });
-  }, [brand, category, query, sort]);
+  }, [brand, category, products, query, sort]);
 
   return (
     <div className="mx-auto w-full max-w-6xl px-4 py-10 sm:px-5 md:px-8">

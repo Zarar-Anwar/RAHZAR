@@ -3,10 +3,12 @@
 import Link from "next/link";
 import { useState } from "react";
 import { useCart } from "@/context/CartProvider";
+import { useLiveProduct } from "@/context/CatalogProvider";
 import { formatPkr } from "@/lib/pricing";
 import { DECANT_SIZES, type DecantSize, type Product } from "@/lib/types";
 
-export function ProductDetail({ product }: { product: Product }) {
+export function ProductDetail({ product: base }: { product: Product }) {
+  const product = useLiveProduct(base);
   const { addItem } = useCart();
   const [size, setSize] = useState<DecantSize | null>(null);
   const [quantity, setQuantity] = useState(1);

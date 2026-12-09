@@ -1,5 +1,5 @@
 import { siteConfig, type Category } from "@/config/site";
-import { products } from "@/data/products";
+import { getCatalogProducts, getProductFromCatalog } from "@/lib/catalog-store";
 import { resolveCart } from "@/lib/cart";
 import type { ChatLink, ChatMessage, ChatOption, Conversation } from "@/lib/chatbot/types";
 import { WELCOME_TEXT } from "@/lib/chatbot/types";
@@ -89,7 +89,7 @@ function userLine(label: string): Omit<ChatMessage, "id"> {
 }
 
 function productsIn(category: Category) {
-  return products.filter((product) => product.category === category);
+  return getCatalogProducts().filter((product) => product.category === category);
 }
 
 function priceLine(product: Product) {
@@ -253,7 +253,8 @@ export function recommendProduct(conversation: Conversation, productId: string, 
   const chosen =
     productId === "surprise"
       ? list.find((product) => product.featured) ?? list[0]
-      : list.find((product) => product.id === productId) ?? products.find((product) => product.id === productId);
+      : list.find((product) => product.id === productId) ??
+          getProductFromCatalog(productId);
 
   if (!chosen) {
     return withMessages(conversation, "idle", {}, [
@@ -436,5 +437,5 @@ function categoryLabel(category: Category) {
 }
 
 export function findProduct(productId: string) {
-  return products.find((product) => product.id === productId);
+  return getProductFromCatalog(productId);
 }

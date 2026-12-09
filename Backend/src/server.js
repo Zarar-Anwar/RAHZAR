@@ -10,6 +10,7 @@ import {
   productsPage,
   websitePage,
 } from "./render.js";
+import { buildCatalogPayload } from "./catalog-api.js";
 import { publishCatalogue, readBusiness, writeBusiness } from "./website-files.js";
 
 const app = express();
@@ -52,6 +53,18 @@ function allowOrder(request, response) {
 
 app.get("/api/health", (_request, response) => {
   response.json({ ok: true });
+});
+
+app.get("/api/catalog", (_request, response) => {
+  response.set("Access-Control-Allow-Origin", "*");
+  response.set("Cache-Control", "no-store");
+  response.json(buildCatalogPayload(db));
+});
+
+app.options("/api/catalog", (_request, response) => {
+  response.set("Access-Control-Allow-Origin", "*");
+  response.set("Access-Control-Allow-Methods", "GET, OPTIONS");
+  response.sendStatus(204);
 });
 
 app.post("/api/orders", (request, response) => {

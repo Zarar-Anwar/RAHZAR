@@ -21,7 +21,7 @@ function priceFor(sizes: (typeof catalog.products)[number]["sizes"], ml: number)
   return sizes.find((size) => size.ml === ml)?.pricePKR ?? 0;
 }
 
-export const products: Product[] = catalog.products
+export const staticProducts: Product[] = catalog.products
   .filter((item) => item.isActive)
   .map((item, index) => ({
     id: item.id,
@@ -43,14 +43,17 @@ export const products: Product[] = catalog.products
     },
   }));
 
+/** Build-time catalogue. Live prices come from /api/catalog on the running site. */
+export const products = staticProducts;
+
 export function getProductBySlug(slug: string) {
-  return products.find((product) => product.slug === slug);
+  return staticProducts.find((product) => product.slug === slug);
 }
 
 export function getProductById(id: string) {
-  return products.find((product) => product.id === id);
+  return staticProducts.find((product) => product.id === id);
 }
 
 export function getFeaturedProducts() {
-  return products.filter((product) => product.featured);
+  return staticProducts.filter((product) => product.featured);
 }
