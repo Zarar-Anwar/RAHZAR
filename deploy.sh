@@ -5,6 +5,10 @@
 #
 # DNS: point rahzarperfumes.pk and www.rahzarperfumes.pk at this droplet before
 # the certificate step. Re-run this script after you upload new code.
+#
+# On a 1 GB droplet, apt and `next build` can pause with no new lines for several
+# minutes — that is normal. After the first install, redeploy faster with:
+#   SKIP_APT=1 SKIP_CERTBOT=1 sudo -E bash deploy.sh
 
 set -euo pipefail
 
@@ -32,15 +36,86 @@ if [[ ! -f "${APP_DIR}/Frontend/package.json" || ! -f "${APP_DIR}/Backend/packag
 fi
 
 export DEBIAN_FRONTEND=noninteractive
+# 1 GB droplets often need a smaller Node heap during `next build`.
+export NODE_OPTIONS="${NODE_OPTIONS:---max-old-space-size=768}"
+export NPM_CONFIG_UPDATE_NOTIFIER=false
+export NPM_CONFIG_FUND=false
+export NPM_CONFIG_AUDIT=false
 
-echo "Installing nginx, certificates, and Node.js..."
-apt-get update
-apt-get install -y nginx certbot python3-certbot-nginx curl ca-certificates openssl
+APT_OPTS=(
+  -o "Dpkg::Options::=--force-confdef"
+  -o "Dpkg::Options::=--force-confold"
+  -o "Acquire::ForceIPv4=true"
+)
 
-if ! command -v node >/dev/null 2>&1 || ! node -e "process.exit(Number(process.versions.node.split('.')[0]) >= 22 ? 0 : 1)"; then
-  curl -fsSL https://deb.nodesource.com/setup_22.x | bash -
-  apt-get install -y nodejs
-fi
+log() {
+  echo "[deploy $(date +%H:%M:%S)] $*"
+}
+
+wait_for_apt_lock() {
+  local waited=0
+  while fuser /var/lib/dpkg/lock-frontend >/dev/null 2>&1 \
+    || fuser /var/lib/apt/lists/lock >/dev/null 2>&1; do
+    if (( waited >= 300 )); then
+      echo "apt stayed locked for 5 minutes. On the server run:"
+      echo "  sudo dpkg --configure -a"
+      echo "  sudo apt-get -f install -y"
+      exit 1
+    fi
+    log "Waiting for another apt process (${waited}s)..."
+    sleep 5
+    waited=$((waited + 5))
+  done
+}
+
+need_apt_pkg() {
+  dpkg -s "$1" >/dev/null 2>&1
+}
+
+ensure_system_packages() {
+  if [[ "${SKIP_APT:-}" == "1" ]]; then
+    log "SKIP_APT=1 — not running apt."
+    return
+  fi
+
+  local missing=()
+  for pkg in nginx certbot python3-certbot-nginx curl ca-certificates openssl; do
+    need_apt_pkg "$pkg" || missing+=("$pkg")
+  done
+
+  local need_node=0
+  if ! command -v node >/dev/null 2>&1 \
+    || ! node -e "process.exit(Number(process.versions.node.split('.')[0]) >= 22 ? 0 : 1)"; then
+    need_node=1
+  fi
+
+  if [[ ${#missing[@]} -eq 0 && need_node -eq 0 ]]; then
+    log "nginx, certbot, and Node.js already installed — skipping apt update."
+    return
+  fi
+
+  log "Installing system packages (apt can sit quiet for 1–3 minutes on a 1 GB droplet)..."
+  wait_for_apt_lock
+  if ! timeout 600 apt-get "${APT_OPTS[@]}" update; then
+    echo "apt-get update failed or timed out after 10 minutes."
+    exit 1
+  fi
+
+  if [[ ${#missing[@]} -gt 0 ]]; then
+    wait_for_apt_lock
+    apt-get "${APT_OPTS[@]}" install -y "${missing[@]}"
+  fi
+
+  if [[ "$need_node" -eq 1 ]]; then
+    log "Installing Node.js 22..."
+    wait_for_apt_lock
+    curl -fsSL https://deb.nodesource.com/setup_22.x | bash -
+    wait_for_apt_lock
+    apt-get "${APT_OPTS[@]}" install -y nodejs
+  fi
+}
+
+ensure_system_packages
 
 NODE_BIN="$(command -v node)"
 SQLITE_FLAG=""
@@ -76,7 +151,7 @@ else
   chmod 600 "${ENV_FILE}"
 fi
 
-echo "Pointing the shop at https://${DOMAIN} ..."
+log "Pointing the shop at https://${DOMAIN} ..."
 "${NODE_BIN}" --input-type=module -e "
 import { readFileSync, writeFileSync } from 'node:fs';
 const file = process.argv[1];
@@ -85,13 +160,15 @@ business.orderApiUrl = 'https://${DOMAIN}';
 writeFileSync(file, JSON.stringify(business, null, 2) + '\n');
 " "${APP_DIR}/Frontend/config/business.json"
 
-echo "Building the shop and installing the admin..."
+log "Installing frontend dependencies (first run can take several minutes)..."
 cd "${APP_DIR}/Frontend"
-if [[ -f package-lock.json ]]; then npm ci; else npm install; fi
+if [[ -f package-lock.json ]]; then npm ci --prefer-offline; else npm install; fi
+log "Building the shop (often 5–15 minutes on 1 GB RAM — not frozen)..."
 npm run build
 
+log "Installing admin dependencies..."
 cd "${APP_DIR}/Backend"
-if [[ -f package-lock.json ]]; then npm ci --omit=dev; else npm install --omit=dev; fi
+if [[ -f package-lock.json ]]; then npm ci --omit=dev --prefer-offline; else npm install --omit=dev; fi
 mkdir -p data
 
 chown -R rahzar:rahzar "${APP_DIR}/Backend" "${APP_DIR}/Frontend/data" "${APP_DIR}/Frontend/config"
@@ -129,6 +206,7 @@ NoNewPrivileges=true
 WantedBy=multi-user.target
 EOF
 
+log "Restarting ${SERVICE}..."
 systemctl daemon-reload
 systemctl enable "${SERVICE}"
 systemctl restart "${SERVICE}"
@@ -230,6 +308,7 @@ EOF
   fi
 }
 
+log "Writing nginx config..."
 write_nginx
 ln -sfn "${NGINX_SITE}" /etc/nginx/sites-enabled/rahzar
 rm -f /etc/nginx/sites-enabled/default
@@ -237,7 +316,8 @@ nginx -t
 systemctl enable nginx
 systemctl reload nginx
 
-if [[ ! -f "/etc/letsencrypt/live/${DOMAIN}/fullchain.pem" ]]; then
+if [[ ! -f "/etc/letsencrypt/live/${DOMAIN}/fullchain.pem" && "${SKIP_CERTBOT:-}" != "1" ]]; then
+  log "Requesting HTTPS certificate (needs DNS pointing here)..."
   if certbot --nginx \
     --non-interactive \
     --agree-tos \
@@ -253,7 +333,7 @@ if [[ ! -f "/etc/letsencrypt/live/${DOMAIN}/fullchain.pem" ]]; then
   fi
 fi
 
-if command -v ufw >/dev/null 2>&1; then
+if command -v ufw >/dev/null 2>&1 && [[ "${SKIP_UFW:-}" != "1" ]]; then
   ufw allow OpenSSH
   ufw allow 80/tcp
   ufw allow 443/tcp
