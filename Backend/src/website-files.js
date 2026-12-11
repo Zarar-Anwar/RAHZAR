@@ -14,22 +14,45 @@ function writeJson(file, value) {
   writeFileSync(file, `${JSON.stringify(value, null, 2)}\n`);
 }
 
+function audienceToCategory(audience) {
+  if (audience === "Men") return "men";
+  if (audience === "Women") return "women";
+  return "unisex";
+}
+
+function rowToCatalogProduct(row, existing) {
+  const audience = row.category;
+  const base = existing ?? {};
+  const sizes = [2, 5, 10, 15].map((ml) => ({
+    ml,
+    pricePKR: row[`price_${ml}`],
+    stock: row[`stock_${ml}`],
+  }));
+  const totalStock = row.stock_2 + row.stock_5 + row.stock_10 + row.stock_15;
+  return {
+    id: row.id,
+    name: row.name,
+    brand: row.brand,
+    category: audienceToCategory(audience),
+    audience,
+    description: row.description || base.description || null,
+    fragranceNotes: base.fragranceNotes ?? null,
+    sizes,
+    totalStock,
+    bottleVolumeMl: base.bottleVolumeMl ?? 100,
+    authenticity:
+      base.authenticity ?? "Decanted from sealed original branded perfume",
+    currency: base.currency ?? "PKR",
+    isActive: Boolean(row.active),
+  };
+}
+
 export function publishCatalogue() {
-  const rows = db.prepare("SELECT * FROM products").all();
+  const rows = db.prepare("SELECT * FROM products ORDER BY name").all();
   for (const file of catalogFiles) {
     const catalog = JSON.parse(readFileSync(file, "utf8"));
-    for (const product of catalog.products) {
-      const row = rows.find((item) => item.id === product.id);
-      if (!row) continue;
-      product.isActive = Boolean(row.active);
-      product.totalStock = row.stock_2 + row.stock_5 + row.stock_10 + row.stock_15;
-      for (const size of product.sizes) {
-        const price = row[`price_${size.ml}`];
-        const stock = row[`stock_${size.ml}`];
-        if (price !== undefined) size.pricePKR = price;
-        if (stock !== undefined) size.stock = stock;
-      }
-    }
+    const existingById = new Map(catalog.products.map((product) => [product.id, product]));
+    catalog.products = rows.map((row) => rowToCatalogProduct(row, existingById.get(row.id)));
     writeJson(file, catalog);
   }
 }

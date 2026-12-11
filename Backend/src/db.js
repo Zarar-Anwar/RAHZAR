@@ -71,6 +71,16 @@ db.exec(`
     created_at TEXT NOT NULL,
     expires_at TEXT NOT NULL
   );
+  CREATE TABLE IF NOT EXISTS customers (
+    id INTEGER PRIMARY KEY,
+    full_name TEXT NOT NULL,
+    mobile TEXT NOT NULL UNIQUE,
+    whatsapp TEXT NOT NULL DEFAULT '',
+    address TEXT NOT NULL DEFAULT '',
+    city TEXT NOT NULL DEFAULT '',
+    notes TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL
+  );
 `);
 
 const productCount = db.prepare("SELECT COUNT(*) AS count FROM products").get();

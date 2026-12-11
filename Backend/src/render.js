@@ -77,7 +77,12 @@ export function page({ title, active, body }) {
     .fields input { width: min(520px, 100%); }
     .saved { color: #c8a96a; }
     textarea { width: 100%; min-height: 90px; }
-    button, .button { background: #c8a96a; color: #080808; border: 0; padding: 12px 18px; letter-spacing: .14em; text-transform: uppercase; font-size: 11px; cursor: pointer; }
+    button, .button { background: #c8a96a; color: #080808; border: 0; padding: 12px 18px; letter-spacing: .14em; text-transform: uppercase; font-size: 11px; cursor: pointer; display: inline-block; }
+    .toolbar { display: flex; flex-wrap: wrap; gap: 10px; margin: 18px 0 8px; }
+    .line-grid { display: grid; gap: 10px; margin-top: 12px; }
+    .line-row { display: grid; grid-template-columns: 1.4fr .7fr .5fr .6fr 1fr; gap: 8px; align-items: end; }
+    .line-row input, .line-row select { width: 100%; }
+    @media (max-width: 900px) { .line-row { grid-template-columns: 1fr 1fr; } }
     table { width: 100%; border-collapse: collapse; }
     th, td { text-align: left; padding: 14px 12px; border-bottom: 1px solid rgba(200,169,106,.15); vertical-align: top; font-size: 14px; }
     th { color: rgba(245,240,230,.5); font-size: 11px; letter-spacing: .16em; text-transform: uppercase; font-weight: 500; }
@@ -179,6 +184,7 @@ export function ordersPage(orders, query, status) {
     body: `
       <p class="eyebrow">Find a customer</p>
       <h1>Orders</h1>
+      <div class="toolbar"><a class="button" href="/admin/orders/new">Add order</a></div>
       <form class="filters" method="get" action="/admin/orders">
         <input name="q" value="${esc(query)}" placeholder="Name, phone, city, or order number" />
         <select name="status">${options}</select>
@@ -265,7 +271,7 @@ export function customersPage(customers) {
     customers.length === 0
       ? `<p class="muted">No customers yet.</p>`
       : `<table>
-          <thead><tr><th>Name</th><th>Mobile</th><th>WhatsApp</th><th>City</th><th>Orders</th><th>Last order</th></tr></thead>
+          <thead><tr><th>Name</th><th>Mobile</th><th>WhatsApp</th><th>City</th><th>Orders</th><th>Last order</th><th></th></tr></thead>
           <tbody>
             ${customers
               .map(
@@ -276,6 +282,7 @@ export function customersPage(customers) {
                   <td>${esc(customer.city)}</td>
                   <td>${customer.orders}</td>
                   <td>${esc(when(customer.last_order))}</td>
+                  <td>${customer.desk && customer.customer_id ? `<a href="/admin/orders/new?customer_id=${customer.customer_id}">New order</a>` : ""}</td>
                 </tr>`,
               )
               .join("")}
@@ -284,7 +291,149 @@ export function customersPage(customers) {
   return page({
     title: "Customers",
     active: "customers",
-    body: `<p class="eyebrow">People who ordered</p><h1>Customers</h1>${rows}`,
+    body: `
+      <p class="eyebrow">People who ordered</p>
+      <h1>Customers</h1>
+      <div class="toolbar"><a class="button" href="/admin/customers/new">Add customer</a></div>
+      ${rows}`,
+  });
+}
+
+export function newCustomerPage(error) {
+  return page({
+    title: "Add customer",
+    active: "customers",
+    body: `
+      <p class="eyebrow">Desk</p>
+      <h1>Add customer</h1>
+      <p class="muted">Save someone you may place an order for later (WhatsApp orders, walk-ins).</p>
+      ${error ? `<p class="error">${esc(error)}</p>` : ""}
+      <form class="fields" method="post" action="/admin/customers/new">
+        <label>Full name<input name="full_name" required /></label>
+        <label>Mobile<input name="mobile" required /></label>
+        <label>WhatsApp<input name="whatsapp" placeholder="Same as mobile if empty" /></label>
+        <label>Address<input name="address" /></label>
+        <label>City<input name="city" /></label>
+        <label>Notes<textarea name="notes"></textarea></label>
+        <button type="submit">Save customer</button>
+      </form>
+    `,
+  });
+}
+
+function productOptions(products) {
+  const items = products
+    .map(
+      (product) =>
+        `<option value="${esc(product.id)}">${esc(product.brand)} · ${esc(product.name)}</option>`,
+    )
+    .join("");
+  return `<option value="">—</option>${items}<option value="custom">Custom line</option>`;
+}
+
+function orderLineRow(index, products) {
+  const sizes = ["2ml", "5ml", "10ml", "15ml"]
+    .map((size) => `<option value="${size}">${size}</option>`)
+    .join("");
+  return `<div class="line-row">
+    <label>Decant<select name="line_${index}_product">${productOptions(products)}</select></label>
+    <label>Size<select name="line_${index}_size">${sizes}</select></label>
+    <label>Qty<input name="line_${index}_qty" inputmode="numeric" placeholder="0" /></label>
+    <label>Custom PKR<input name="line_${index}_price" inputmode="numeric" placeholder="If custom" /></label>
+    <label>Custom name<input name="line_${index}_name" placeholder="If custom" /><input name="line_${index}_brand" placeholder="Brand" style="margin-top:6px;width:100%" /></label>
+  </div>`;
+}
+
+export function newOrderPage(products, customers, deliveryCharge, error) {
+  const statusOptions = STATUSES.map(
+    ([value, label]) => `<option value="${value}">${label}</option>`,
+  ).join("");
+  const customerOptions = [
+    `<option value="">Type customer below</option>`,
+    ...customers.map(
+      (customer) =>
+        `<option value="${customer.id}">${esc(customer.full_name)} · ${esc(customer.mobile)}</option>`,
+    ),
+  ].join("");
+  const lines = Array.from({ length: 6 }, (_, index) => orderLineRow(index, products)).join("");
+  return page({
+    title: "Add order",
+    active: "orders",
+    body: `
+      <p class="eyebrow">Desk</p>
+      <h1>Add order</h1>
+      <p class="muted">Manual orders from WhatsApp or the counter. Catalogue lines use current admin prices.</p>
+      ${error ? `<p class="error">${esc(error)}</p>` : ""}
+      <form class="fields" method="post" action="/admin/orders/new">
+        <h2>Customer</h2>
+        <label>Saved customer<select name="customer_id">${customerOptions}</select></label>
+        <label>Full name<input name="full_name" /></label>
+        <label>Mobile<input name="mobile" /></label>
+        <label>WhatsApp<input name="whatsapp" /></label>
+        <label>Address<input name="address" /></label>
+        <label>City<input name="city" /></label>
+        <label>Customer note<textarea name="notes"></textarea></label>
+        <h2>Decants</h2>
+        <div class="line-grid">${lines}</div>
+        <h2>Desk</h2>
+        <label>Status<select name="status">${statusOptions}</select></label>
+        <label>Delivery (PKR)<input name="delivery" value="${esc(deliveryCharge)}" inputmode="numeric" /></label>
+        <label>Internal note<textarea name="admin_note"></textarea></label>
+        <button type="submit">Create order</button>
+      </form>
+    `,
+  });
+}
+
+function decantFields(product, { title, action, method = "post" }) {
+  const audience = product?.category ?? "Unisex";
+  const field = (name, label, value = "") =>
+    `<label>${label}<input name="${name}" value="${esc(value)}" /></label>`;
+  return `
+    <form class="fields" method="${method}" action="${action}">
+      ${field("brand", "Brand", product?.brand)}
+      ${field("name", "Decant name", product?.name)}
+      ${product?.id ? `<input type="hidden" name="id" value="${esc(product.id)}" />` : field("id", "URL id (optional)", "")}
+      <label>Collection
+        <select name="category">
+          <option value="Men" ${audience === "Men" ? "selected" : ""}>Men</option>
+          <option value="Women" ${audience === "Women" ? "selected" : ""}>Women</option>
+          <option value="Unisex" ${audience === "Unisex" ? "selected" : ""}>Unisex</option>
+        </select>
+      </label>
+      ${field("description", "Description", product?.description)}
+      <h2>Sizes</h2>
+      <div class="grid" style="grid-template-columns:repeat(4,1fr)">
+        ${field("price_2", "2 ml price", product?.price_2 ?? 0)}
+        ${field("stock_2", "2 ml stock", product?.stock_2 ?? 0)}
+        ${field("price_5", "5 ml price", product?.price_5 ?? 0)}
+        ${field("stock_5", "5 ml stock", product?.stock_5 ?? 0)}
+        ${field("price_10", "10 ml price", product?.price_10 ?? 0)}
+        ${field("stock_10", "10 ml stock", product?.stock_10 ?? 0)}
+        ${field("price_15", "15 ml price", product?.price_15 ?? 0)}
+        ${field("stock_15", "15 ml stock", product?.stock_15 ?? 0)}
+      </div>
+      <label>Shop
+        <select name="active">
+          <option value="1" ${product?.active !== 0 ? "selected" : ""}>Shown</option>
+          <option value="0" ${product?.active === 0 ? "selected" : ""}>Hidden</option>
+        </select>
+      </label>
+      <button type="submit">${product?.id ? "Save decant" : "Add decant"}</button>
+    </form>`;
+}
+
+export function newProductPage(error) {
+  return page({
+    title: "Add decant",
+    active: "products",
+    body: `
+      <p class="eyebrow">Catalogue</p>
+      <h1>Add decant</h1>
+      <p class="muted">New fragrances appear on the shop after save (visitors refresh the page).</p>
+      ${error ? `<p class="error">${esc(error)}</p>` : ""}
+      ${decantFields(null, { action: "/admin/products/new" })}
+    `,
   });
 }
 
@@ -342,6 +491,7 @@ export function productsPage(products, saved) {
     body: `
       <p class="eyebrow">Office catalogue</p>
       <h1>Decants</h1>
+      <div class="toolbar"><a class="button" href="/admin/products/new">Add decant</a></div>
       <p class="muted">Each size shows its price and how many decants are left. Save updates the live shop immediately (no rebuild needed).</p>
       ${saved ? `<p class="saved">Catalogue saved. Shoppers see new prices after they refresh the site.</p>` : ""}
       <table class="catalogue"><tbody>${rows}</tbody></table>

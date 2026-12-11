@@ -1,9 +1,15 @@
 import express from "express";
 import { clearCookie, login, logout, readSession, sessionCookie } from "./auth.js";
 import { db } from "./db.js";
+import { parseManualOrderBody } from "./admin-forms.js";
+import { createOrderRecord, listCustomersMerged } from "./orders-create.js";
+import { parseProductBody } from "./products-util.js";
 import {
   customersPage,
   loginPage,
+  newCustomerPage,
+  newOrderPage,
+  newProductPage,
   orderPage,
   ordersPage,
   overviewPage,
@@ -29,13 +35,6 @@ function requireAdmin(request, response, next) {
     return;
   }
   next();
-}
-
-function reference() {
-  const now = new Date();
-  const stamp = `${String(now.getFullYear()).slice(2)}${String(now.getMonth() + 1).padStart(2, "0")}${String(now.getDate()).padStart(2, "0")}`;
-  const suffix = Math.random().toString(36).slice(2, 6).toUpperCase();
-  return `RZ-${stamp}-${suffix}`;
 }
 
 function allowOrder(request, response) {
@@ -81,95 +80,39 @@ app.post("/api/orders", (request, response) => {
   const notes = String(customer.notes || "").trim();
   const items = Array.isArray(body.items) ? body.items : [];
 
-  if (name.length < 3 || mobile.replace(/\D/g, "").length < 10 || address.length < 8 || city.length < 2) {
-    response.status(400).json({ error: "The delivery details are incomplete." });
-    return;
-  }
-  if (items.length === 0 || items.length > 30) {
-    response.status(400).json({ error: "Add at least one decant." });
-    return;
-  }
-
-  const lines = [];
-  for (const item of items) {
-    const quantity = Math.floor(Number(item.quantity));
-    const unitPrice = Math.round(Number(item.unitPrice));
-    if (!item.name || !item.size || quantity < 1 || quantity > 20 || unitPrice < 0) {
-      response.status(400).json({ error: "One of the decants could not be saved." });
-      return;
-    }
-    lines.push({
-      productId: String(item.productId || ""),
-      slug: String(item.slug || ""),
-      name: String(item.name),
-      brand: String(item.brand || ""),
-      size: String(item.size),
-      quantity,
-      unitPrice,
-      lineTotal: unitPrice * quantity,
-    });
-  }
-
-  const subtotal = lines.reduce((sum, line) => sum + line.lineTotal, 0);
-  const total = subtotal + deliveryCharge;
-  const createdAt = new Date().toISOString();
-  let code = reference();
-  while (db.prepare("SELECT id FROM orders WHERE reference = ?").get(code)) code = reference();
-
-  const insertOrder = db.prepare(`
-    INSERT INTO orders (
-      reference, created_at, status, full_name, mobile, whatsapp, address, city, notes,
-      subtotal, delivery, total
-    ) VALUES (?, ?, 'awaiting_payment', ?, ?, ?, ?, ?, ?, ?, ?, ?)
-  `);
-  const insertItem = db.prepare(`
-    INSERT INTO order_items (
-      order_id, product_id, slug, name, brand, size, quantity, unit_price, line_total
-    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
-  `);
-  db.exec("BEGIN");
-  try {
-    const result = insertOrder.run(
-      code,
-      createdAt,
-      name,
+  const saved = createOrderRecord({
+    customer: {
+      fullName: name,
       mobile,
       whatsapp,
       address,
       city,
       notes,
-      subtotal,
-      deliveryCharge,
-      total,
-    );
-    for (const line of lines) {
-      insertItem.run(
-        result.lastInsertRowid,
-        line.productId,
-        line.slug,
-        line.name,
-        line.brand,
-        line.size,
-        line.quantity,
-        line.unitPrice,
-        line.lineTotal,
-      );
-    }
-    db.exec("COMMIT");
-  } catch (error) {
-    db.exec("ROLLBACK");
-    response.status(500).json({ error: "The order could not be saved." });
-    console.error(error);
+    },
+    items: items.map((item) => ({
+      productId: item.productId,
+      slug: item.slug,
+      name: item.name,
+      brand: item.brand,
+      size: item.size,
+      quantity: item.quantity,
+      unitPrice: item.unitPrice,
+    })),
+    status: "awaiting_payment",
+    deliveryCharge,
+  });
+  if (saved.error) {
+    response.status(400).json({ error: saved.error });
     return;
   }
   response.status(201).json({
-    reference: code,
-    createdAt,
-    status: "awaiting_payment",
-    subtotal,
-    delivery: deliveryCharge,
-    total,
-    items: lines,
+    reference: saved.reference,
+    createdAt: saved.createdAt,
+    status: saved.status,
+    subtotal: saved.subtotal,
+    delivery: saved.delivery,
+    total: saved.total,
+    items: saved.items,
   });
 });
 
@@ -215,6 +158,24 @@ app.get("/admin", requireAdmin, (_request, response) => {
   response.type("html").send(overviewPage(stats, recent));
 });
 
+app.get("/admin/orders/new", requireAdmin, (request, response) => {
+  const products = db.prepare("SELECT * FROM products WHERE active = 1 ORDER BY name").all();
+  const customers = db.prepare("SELECT id, full_name, mobile FROM customers ORDER BY full_name").all();
+  response.type("html").send(newOrderPage(products, customers, deliveryCharge, ""));
+});
+
+app.post("/admin/orders/new", requireAdmin, (request, response) => {
+  const parsed = parseManualOrderBody(request.body);
+  const saved = createOrderRecord(parsed);
+  if (saved.error) {
+    const products = db.prepare("SELECT * FROM products WHERE active = 1 ORDER BY name").all();
+    const customers = db.prepare("SELECT id, full_name, mobile FROM customers ORDER BY full_name").all();
+    response.status(400).type("html").send(newOrderPage(products, customers, deliveryCharge, saved.error));
+    return;
+  }
+  response.redirect(`/admin/orders/${saved.reference}`);
+});
+
 app.get("/admin/orders", requireAdmin, (request, response) => {
   const query = String(request.query.q || "").trim();
   const status = String(request.query.status || "");
@@ -258,15 +219,37 @@ app.post("/admin/orders/:reference", requireAdmin, (request, response) => {
 });
 
 app.get("/admin/customers", requireAdmin, (_request, response) => {
-  const customers = db
-    .prepare(
-      `SELECT full_name, mobile, whatsapp, city, COUNT(*) AS orders, MAX(created_at) AS last_order
-       FROM orders
-       GROUP BY mobile
-       ORDER BY last_order DESC`,
-    )
-    .all();
-  response.type("html").send(customersPage(customers));
+  response.type("html").send(customersPage(listCustomersMerged()));
+});
+
+app.get("/admin/customers/new", requireAdmin, (_request, response) => {
+  response.type("html").send(newCustomerPage(""));
+});
+
+app.post("/admin/customers/new", requireAdmin, (request, response) => {
+  const full_name = String(request.body.full_name || "").trim();
+  const mobile = String(request.body.mobile || "").trim();
+  const whatsapp = String(request.body.whatsapp || mobile).trim();
+  const address = String(request.body.address || "").trim();
+  const city = String(request.body.city || "").trim();
+  const notes = String(request.body.notes || "").trim();
+  if (full_name.length < 3 || mobile.replace(/\D/g, "").length < 10) {
+    response.status(400).type("html").send(newCustomerPage("Name and mobile are required."));
+    return;
+  }
+  try {
+    db.prepare(
+      `INSERT INTO customers (full_name, mobile, whatsapp, address, city, notes, created_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?)`,
+    ).run(full_name, mobile, whatsapp, address, city, notes, new Date().toISOString());
+  } catch (error) {
+    if (String(error).includes("UNIQUE")) {
+      response.status(400).type("html").send(newCustomerPage("That mobile number is already saved."));
+      return;
+    }
+    throw error;
+  }
+  response.redirect("/admin/customers");
 });
 
 app.get("/admin/products", requireAdmin, (request, response) => {
@@ -274,23 +257,68 @@ app.get("/admin/products", requireAdmin, (request, response) => {
   response.type("html").send(productsPage(products, request.query.saved === "1"));
 });
 
+app.get("/admin/products/new", requireAdmin, (_request, response) => {
+  response.type("html").send(newProductPage(""));
+});
+
+app.post("/admin/products/new", requireAdmin, (request, response) => {
+  const parsed = parseProductBody(request.body);
+  if (parsed.error) {
+    response.status(400).type("html").send(newProductPage(parsed.error));
+    return;
+  }
+  db.prepare(
+    `INSERT INTO products (
+      id, brand, name, category, description, active,
+      price_2, price_5, price_10, price_15,
+      stock_2, stock_5, stock_10, stock_15
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+  ).run(
+    parsed.id,
+    parsed.brand,
+    parsed.name,
+    parsed.category,
+    parsed.description,
+    parsed.active,
+    parsed.price_2,
+    parsed.price_5,
+    parsed.price_10,
+    parsed.price_15,
+    parsed.stock_2,
+    parsed.stock_5,
+    parsed.stock_10,
+    parsed.stock_15,
+  );
+  publishCatalogue();
+  response.redirect("/admin/products?saved=1");
+});
+
 app.post("/admin/products/:id", requireAdmin, (request, response) => {
-  const number = (value) => Math.max(0, Math.round(Number(value) || 0));
+  const parsed = parseProductBody(request.body, { existingId: request.params.id });
+  if (parsed.error) {
+    response.status(400).type("html").send(newProductPage(parsed.error));
+    return;
+  }
   db.prepare(
     `UPDATE products
-     SET price_2 = ?, price_5 = ?, price_10 = ?, price_15 = ?,
+     SET brand = ?, name = ?, category = ?, description = ?,
+         price_2 = ?, price_5 = ?, price_10 = ?, price_15 = ?,
          stock_2 = ?, stock_5 = ?, stock_10 = ?, stock_15 = ?, active = ?
      WHERE id = ?`,
   ).run(
-    number(request.body.price_2),
-    number(request.body.price_5),
-    number(request.body.price_10),
-    number(request.body.price_15),
-    number(request.body.stock_2),
-    number(request.body.stock_5),
-    number(request.body.stock_10),
-    number(request.body.stock_15),
-    request.body.active === "1" ? 1 : 0,
+    parsed.brand,
+    parsed.name,
+    parsed.category,
+    parsed.description,
+    parsed.price_2,
+    parsed.price_5,
+    parsed.price_10,
+    parsed.price_15,
+    parsed.stock_2,
+    parsed.stock_5,
+    parsed.stock_10,
+    parsed.stock_15,
+    parsed.active,
     request.params.id,
   );
   publishCatalogue();
