@@ -5,7 +5,8 @@
   "scripts": {
     "start": "node src/server.js",
     "dev": "node --watch src/server.js",
-    "sync-catalog": "node scripts/sync-catalog-from-json.js"
+    "sync-catalog": "node scripts/sync-catalog-from-json.js",
+    "reset-admin": "node scripts/reset-admin-from-env.js"
   },
   "dependencies": {
     "express": "^4.21.2"

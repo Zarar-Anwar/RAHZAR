@@ -6,9 +6,13 @@
 # DNS: point rahzarperfumes.pk and www.rahzarperfumes.pk at this droplet before
 # the certificate step. Re-run this script after you upload new code.
 #
-# On a 1 GB droplet, apt and `next build` can pause with no new lines for several
-# minutes — that is normal. After the first install, redeploy faster with:
+# DigitalOcean $8 (1 vCPU / 1 GB RAM) is tight: `npm ci` + `next build` can peg CPU and
+# RAM at 99% and look stuck. The script adds swap if missing. For routine updates after
+# the first deploy:
 #   SKIP_APT=1 SKIP_CERTBOT=1 sudo -E bash deploy.sh
+# If the VPS still cannot finish the build, run `npm run build` on your PC, upload
+# Frontend/out to the server, then:
+#   SKIP_BUILD=1 SKIP_APT=1 SKIP_CERTBOT=1 sudo -E bash deploy.sh
 
 set -euo pipefail
 
@@ -19,6 +23,7 @@ APP_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 API_PORT="4000"
 SERVICE="rahzar-admin"
 NGINX_SITE="/etc/nginx/sites-available/rahzar"
+BUILD_PAUSED_SERVICES=0
 
 if [[ "${EUID}" -ne 0 ]]; then
   echo "Run this as root: sudo bash deploy.sh"
@@ -36,11 +41,14 @@ if [[ ! -f "${APP_DIR}/Frontend/package.json" || ! -f "${APP_DIR}/Backend/packag
 fi
 
 export DEBIAN_FRONTEND=noninteractive
-# 1 GB droplets often need a smaller Node heap during `next build`.
-export NODE_OPTIONS="${NODE_OPTIONS:---max-old-space-size=768}"
+# Keep the Node heap small on 1 GB RAM (swap is added below if needed).
+export NODE_OPTIONS="${NODE_OPTIONS:---max-old-space-size=512}"
+export NEXT_TELEMETRY_DISABLED=1
+export UV_THREADPOOL_SIZE=2
 export NPM_CONFIG_UPDATE_NOTIFIER=false
 export NPM_CONFIG_FUND=false
 export NPM_CONFIG_AUDIT=false
+export NPM_CONFIG_MAXSOCKETS=2
 
 APT_OPTS=(
   -o "Dpkg::Options::=--force-confdef"
@@ -51,6 +59,57 @@ APT_OPTS=(
 log() {
   echo "[deploy $(date +%H:%M:%S)] $*"
 }
+
+swap_mib() {
+  awk '/SwapTotal:/ { print int($2 / 1024) }' /proc/meminfo
+}
+
+ensure_swap() {
+  if [[ "${SKIP_SWAP:-}" == "1" ]]; then
+    return
+  fi
+  local current
+  current="$(swap_mib)"
+  if [[ "${current:-0}" -ge 1024 ]]; then
+    log "Swap is ${current} MiB — OK for building."
+    return
+  fi
+
+  log "1 GB RAM is not enough alone for Next.js build. Adding 2G swap file..."
+  if [[ ! -f /swapfile ]]; then
+    if ! fallocate -l 2G /swapfile 2>/dev/null; then
+      dd if=/dev/zero of=/swapfile bs=1M count=2048 status=progress
+    fi
+    chmod 600 /swapfile
+    mkswap /swapfile
+  fi
+  swapon /swapfile 2>/dev/null || true
+  if ! grep -q '^/swapfile ' /etc/fstab 2>/dev/null; then
+    echo '/swapfile none swap sw 0 0' >> /etc/fstab
+  fi
+  log "Swap enabled: $(swap_mib) MiB total."
+}
+
+free_memory_for_build() {
+  log "Stopping ${SERVICE} and nginx briefly to free RAM for the build..."
+  systemctl stop "${SERVICE}" 2>/dev/null || true
+  systemctl stop nginx 2>/dev/null || true
+  BUILD_PAUSED_SERVICES=1
+}
+
+resume_web_services() {
+  if [[ "${BUILD_PAUSED_SERVICES}" -eq 0 ]]; then
+    return
+  fi
+  systemctl start "${SERVICE}" 2>/dev/null || true
+  systemctl start nginx 2>/dev/null || true
+  BUILD_PAUSED_SERVICES=0
+}
+
+on_exit() {
+  resume_web_services
+}
+trap on_exit EXIT
 
 wait_for_apt_lock() {
   local waited=0
@@ -116,6 +175,7 @@ ensure_system_packages() {
 }
 
 ensure_system_packages
+ensure_swap
 
 NODE_BIN="$(command -v node)"
 SQLITE_FLAG=""
@@ -160,15 +220,25 @@ business.orderApiUrl = 'https://${DOMAIN}';
 writeFileSync(file, JSON.stringify(business, null, 2) + '\n');
 " "${APP_DIR}/Frontend/config/business.json"
 
-log "Installing frontend dependencies (first run can take several minutes)..."
-cd "${APP_DIR}/Frontend"
-if [[ -f package-lock.json ]]; then npm ci --prefer-offline; else npm install; fi
-log "Building the shop (often 5–15 minutes on 1 GB RAM — not frozen)..."
-npm run build
+if [[ "${SKIP_BUILD:-}" == "1" ]]; then
+  if [[ ! -f "${APP_DIR}/Frontend/out/index.html" ]]; then
+    echo "SKIP_BUILD=1 but Frontend/out/index.html is missing. Build on your PC or unset SKIP_BUILD."
+    exit 1
+  fi
+  log "SKIP_BUILD=1 — using existing Frontend/out (uploaded or from a previous build)."
+else
+  free_memory_for_build
+  log "Installing frontend dependencies (slow on 1 GB; CPU/RAM near 100% is expected)..."
+  cd "${APP_DIR}/Frontend"
+  if [[ -f package-lock.json ]]; then npm ci --prefer-offline --no-audit --no-fund; else npm install; fi
+  log "Building the shop (10–20 minutes on a $8 droplet with swap — not frozen)..."
+  npm run build
+  resume_web_services
+fi
 
 log "Installing admin dependencies..."
 cd "${APP_DIR}/Backend"
-if [[ -f package-lock.json ]]; then npm ci --omit=dev --prefer-offline; else npm install --omit=dev; fi
+if [[ -f package-lock.json ]]; then npm ci --omit=dev --prefer-offline --no-audit --no-fund; else npm install --omit=dev; fi
 mkdir -p data
 
 chown -R rahzar:rahzar "${APP_DIR}/Backend" "${APP_DIR}/Frontend/data" "${APP_DIR}/Frontend/config"
