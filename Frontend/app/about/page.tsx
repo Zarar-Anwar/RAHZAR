@@ -18,11 +18,11 @@ const pillars = [
   },
   {
     title: "Elegance",
-    text: "The house is matte black and champagne gold — the same restraint on the bottle and on the page.",
+    text: "Warm ivory, soft gold, and quiet typography — the same restraint on the decant and on the page.",
   },
   {
     title: "Accessibility",
-    text: "Sizes from 2ml to 15ml let a signature be discovered before a full bottle is chosen.",
+    text: "Sizes from 5ml to 15ml let a signature be discovered before a full bottle is chosen.",
   },
   {
     title: "Customer experience",
@@ -35,16 +35,16 @@ export default function AboutPage() {
     <>
       <PageIntro eyebrow="The house" title="About Us" />
       <article className="mx-auto w-full max-w-6xl px-4 py-12 sm:px-5 sm:py-16 md:px-8">
-        <p className="max-w-3xl font-serif text-3xl leading-snug text-ivory md:text-4xl">
+        <p className="lead-serif max-w-3xl">
           RAHZAR is where fragrance meets elegance. We bring you carefully selected original
           fragrances from renowned perfume houses, presented in premium decant sizes so you can
           discover your signature scent.
         </p>
         <div className="mt-14 grid gap-8 md:grid-cols-2">
           {pillars.map((pillar) => (
-            <section key={pillar.title} className="border-t border-gold/20 pt-6">
-              <h2 className="font-serif text-3xl text-gold">{pillar.title}</h2>
-              <p className="mt-3 max-w-md text-sm leading-7 text-ivory/70">{pillar.text}</p>
+            <section key={pillar.title} className="surface-panel p-6 sm:p-7">
+              <h2 className="title-serif text-3xl text-gold">{pillar.title}</h2>
+              <p className="mt-3 max-w-md text-sm leading-7 text-ink/70">{pillar.text}</p>
             </section>
           ))}
         </div>

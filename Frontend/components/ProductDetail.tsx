@@ -25,26 +25,33 @@ export function ProductDetail({ product: base }: { product: Product }) {
 
   return (
     <article className="mx-auto grid w-full max-w-6xl gap-8 px-4 py-24 sm:gap-10 sm:px-5 sm:py-28 md:px-8 lg:grid-cols-2 lg:py-32">
-      <div className="border border-gold/15 bg-matte">
+      <div className="surface-card overflow-hidden lg:sticky lg:top-28 lg:self-start">
         <img
           src={product.image}
           alt={`${product.brand} ${product.name}`}
           className="aspect-[4/5] w-full object-cover"
         />
       </div>
-      <div>
-        <p className="eyebrow">{product.brand}</p>
-        <h1 className="mt-3 font-serif text-[clamp(2.5rem,10vw,3.75rem)] leading-none text-ivory md:text-6xl">
+      <div className="surface-panel p-6 sm:p-8">
+        <nav className="text-[11px] uppercase tracking-[0.2em] text-muted" aria-label="Breadcrumb">
+          <Link href="/shop" className="hover:text-gold">
+            Shop
+          </Link>
+          <span className="mx-2 text-gold/40">/</span>
+          <span className="text-ink/60">{product.category}</span>
+        </nav>
+        <p className="eyebrow mt-4">{product.brand}</p>
+        <h1 className="title-serif mt-3 text-[clamp(2.5rem,10vw,3.75rem)] leading-none md:text-6xl">
           {product.name}
         </h1>
-        <p className="mt-4 text-sm uppercase tracking-[0.22em] text-muted">{product.category}</p>
-        <p className="mt-6 max-w-xl text-base leading-8 text-ivory/75">{product.description}</p>
+        <div className="gold-rule mt-5 max-w-xs" />
+        <p className="mt-6 max-w-xl text-base leading-8 text-ink/75">{product.description}</p>
 
         <fieldset className="mt-8">
-          <legend className="text-[11px] uppercase tracking-[0.22em] text-ivory/70">
+          <legend className="text-[11px] uppercase tracking-[0.22em] text-ink/70">
             Choose a decant size
           </legend>
-          <div className="mt-3 grid grid-cols-2 gap-3">
+          <div className="mt-3 grid grid-cols-3 gap-2 sm:gap-3">
             {DECANT_SIZES.map((option) => {
               const selected = size === option;
               return (
@@ -56,12 +63,14 @@ export function ProductDetail({ product: base }: { product: Product }) {
                     setSize(option);
                     setNeedsSize(false);
                   }}
-                  className={`flex min-h-14 items-center justify-between gap-3 border px-4 py-4 text-left transition duration-300 ${
-                    selected ? "border-gold bg-gold/10" : "border-gold/25 hover:border-gold"
+                  className={`flex min-h-14 flex-col items-center justify-center gap-1 rounded-sm border px-2 py-3 text-center transition duration-300 sm:px-4 ${
+                    selected ? "border-gold bg-gold text-matte shadow-md" : "border-gold/30 bg-matte/80 hover:border-gold hover:bg-soft"
                   }`}
                 >
-                  <span className="font-serif text-2xl text-ivory">{option}</span>
-                  <span className="text-sm text-gold">{formatPkr(product.sizes[option])}</span>
+                  <span className="font-serif text-xl text-inherit sm:text-2xl">{option}</span>
+                  <span className={`text-xs sm:text-sm ${selected ? "text-matte/90" : "text-gold"}`}>
+                    {formatPkr(product.sizes[option])}
+                  </span>
                 </button>
               );
             })}
@@ -69,18 +78,18 @@ export function ProductDetail({ product: base }: { product: Product }) {
           {needsSize ? (
             <p className="mt-3 text-sm text-danger">Select a decant size before adding this fragrance.</p>
           ) : (
-            <p className="mt-3 text-sm text-ivory/55">A size is required before this can be added.</p>
+            <p className="mt-3 text-sm text-ink/55">A size is required before this can be added.</p>
           )}
         </fieldset>
 
         <div className="mt-6 flex flex-wrap items-center gap-3">
-          <label className="text-[11px] uppercase tracking-[0.18em] text-ivory/60" htmlFor="quantity">
+          <label className="text-[11px] uppercase tracking-[0.18em] text-ink/60" htmlFor="quantity">
             Quantity
           </label>
-          <div className="flex border border-gold/30">
+          <div className="stepper">
             <button
               type="button"
-              className="h-11 w-11 text-ivory hover:text-gold"
+              className="stepper-btn"
               aria-label="Decrease quantity"
               onClick={() => setQuantity((value) => Math.max(1, value - 1))}
             >
@@ -95,11 +104,11 @@ export function ProductDetail({ product: base }: { product: Product }) {
                 if (!Number.isFinite(next)) return;
                 setQuantity(Math.max(1, Math.min(20, Math.floor(next))));
               }}
-              className="h-11 w-14 bg-transparent text-center text-sm text-ivory outline-none"
+              className="h-11 w-14 bg-transparent text-center text-sm text-ink outline-none"
             />
             <button
               type="button"
-              className="h-11 w-11 text-ivory hover:text-gold"
+              className="stepper-btn"
               aria-label="Increase quantity"
               onClick={() => setQuantity((value) => Math.min(20, value + 1))}
             >
@@ -111,8 +120,8 @@ export function ProductDetail({ product: base }: { product: Product }) {
         <button type="button" onClick={addToCart} className="btn-gold mt-8 w-full md:w-auto">
           Add to Cart
         </button>
-        <p className="mt-6 text-sm text-ivory/55">
-          <Link href="/shop" className="text-gold hover:text-ivory">
+        <p className="mt-6 text-sm text-ink/55">
+          <Link href="/shop" className="link-gold">
             Return to the collection
           </Link>
         </p>

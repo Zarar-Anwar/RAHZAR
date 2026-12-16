@@ -17,12 +17,16 @@ import {
   websitePage,
 } from "./render.js";
 import { buildCatalogPayload } from "./catalog-api.js";
-import { publishCatalogue, readBusiness, writeBusiness } from "./website-files.js";
+import {
+  getDeliveryCharge,
+  publishCatalogue,
+  readBusiness,
+  writeBusiness,
+} from "./website-files.js";
 
 const app = express();
 const port = Number(process.env.PORT || 4000);
 const host = process.env.HOST || "0.0.0.0";
-const deliveryCharge = Number(process.env.DELIVERY_CHARGE || 400);
 const hits = new Map();
 
 app.set("trust proxy", 1);
@@ -99,7 +103,7 @@ app.post("/api/orders", (request, response) => {
       unitPrice: item.unitPrice,
     })),
     status: "awaiting_payment",
-    deliveryCharge,
+    deliveryCharge: getDeliveryCharge(),
   });
   if (saved.error) {
     response.status(400).json({ error: saved.error });
@@ -161,7 +165,7 @@ app.get("/admin", requireAdmin, (_request, response) => {
 app.get("/admin/orders/new", requireAdmin, (request, response) => {
   const products = db.prepare("SELECT * FROM products WHERE active = 1 ORDER BY name").all();
   const customers = db.prepare("SELECT id, full_name, mobile FROM customers ORDER BY full_name").all();
-  response.type("html").send(newOrderPage(products, customers, deliveryCharge, ""));
+  response.type("html").send(newOrderPage(products, customers, getDeliveryCharge(), ""));
 });
 
 app.post("/admin/orders/new", requireAdmin, (request, response) => {
@@ -170,7 +174,7 @@ app.post("/admin/orders/new", requireAdmin, (request, response) => {
   if (saved.error) {
     const products = db.prepare("SELECT * FROM products WHERE active = 1 ORDER BY name").all();
     const customers = db.prepare("SELECT id, full_name, mobile FROM customers ORDER BY full_name").all();
-    response.status(400).type("html").send(newOrderPage(products, customers, deliveryCharge, saved.error));
+    response.status(400).type("html").send(newOrderPage(products, customers, getDeliveryCharge(), saved.error));
     return;
   }
   response.redirect(`/admin/orders/${saved.reference}`);
@@ -254,7 +258,14 @@ app.post("/admin/customers/new", requireAdmin, (request, response) => {
 
 app.get("/admin/products", requireAdmin, (request, response) => {
   const products = db.prepare("SELECT * FROM products ORDER BY name").all();
-  response.type("html").send(productsPage(products, request.query.saved === "1"));
+  response
+    .type("html")
+    .send(productsPage(products, request.query.saved === "1", getDeliveryCharge()));
+});
+
+app.post("/admin/delivery", requireAdmin, (request, response) => {
+  writeBusiness({ deliveryCharge: request.body.deliveryCharge });
+  response.redirect("/admin/products?saved=1");
 });
 
 app.get("/admin/products/new", requireAdmin, (_request, response) => {

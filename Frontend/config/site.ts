@@ -10,7 +10,10 @@ export const siteConfig = {
   logo: "",
   description:
     "RAHZAR is where fragrance meets elegance. Carefully selected original fragrances, presented in premium decant sizes.",
-  deliveryCharge: 400,
+  deliveryCharge:
+    typeof business.deliveryCharge === "number" && business.deliveryCharge >= 0
+      ? Math.round(business.deliveryCharge)
+      : 400,
   orderApiUrl: business.orderApiUrl,
   acceptingOrders: business.acceptingOrders,
   maintenanceNotice: business.maintenanceNotice,

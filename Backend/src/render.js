@@ -332,7 +332,7 @@ function productOptions(products) {
 }
 
 function orderLineRow(index, products) {
-  const sizes = ["2ml", "5ml", "10ml", "15ml"]
+  const sizes = ["5ml", "10ml", "15ml"]
     .map((size) => `<option value="${size}">${size}</option>`)
     .join("");
   return `<div class="line-row">
@@ -403,9 +403,7 @@ function decantFields(product, { title, action, method = "post" }) {
       </label>
       ${field("description", "Description", product?.description)}
       <h2>Sizes</h2>
-      <div class="grid" style="grid-template-columns:repeat(4,1fr)">
-        ${field("price_2", "2 ml price", product?.price_2 ?? 0)}
-        ${field("stock_2", "2 ml stock", product?.stock_2 ?? 0)}
+      <div class="grid" style="grid-template-columns:repeat(3,1fr)">
         ${field("price_5", "5 ml price", product?.price_5 ?? 0)}
         ${field("stock_5", "5 ml stock", product?.stock_5 ?? 0)}
         ${field("price_10", "10 ml price", product?.price_10 ?? 0)}
@@ -446,17 +444,16 @@ function sizeCell(product, ml) {
   </td>`;
 }
 
-export function productsPage(products, saved) {
+export function productsPage(products, saved, deliveryCharge = 400) {
   const rows = products
     .map(
       (product) => `<tr>
         <td>${esc(product.name)}<br><span class="muted">${esc(product.brand)} · ${esc(product.category)}</span></td>
-        <td colspan="5">
+        <td colspan="4">
           <form method="post" action="/admin/products/${esc(product.id)}">
             <table>
               <thead>
                 <tr>
-                  <th>2 ml</th>
                   <th>5 ml</th>
                   <th>10 ml</th>
                   <th>15 ml</th>
@@ -465,7 +462,6 @@ export function productsPage(products, saved) {
               </thead>
               <tbody>
                 <tr>
-                  ${sizeCell(product, 2)}
                   ${sizeCell(product, 5)}
                   ${sizeCell(product, 10)}
                   ${sizeCell(product, 15)}
@@ -492,6 +488,13 @@ export function productsPage(products, saved) {
       <p class="eyebrow">Office catalogue</p>
       <h1>Decants</h1>
       <div class="toolbar"><a class="button" href="/admin/products/new">Add decant</a></div>
+      <form class="fields" method="post" action="/admin/delivery" style="max-width:420px;margin:16px 0 20px">
+        <label>Delivery per order (PKR)
+          <input name="deliveryCharge" value="${esc(deliveryCharge)}" inputmode="numeric" required />
+        </label>
+        <p class="muted" style="margin:8px 0 12px">Added once to every cart and checkout total. Shoppers see the new fee after they refresh.</p>
+        <button type="submit">Save delivery fee</button>
+      </form>
       <p class="muted">Each size shows its price and how many decants are left. Save updates the live shop immediately (no rebuild needed).</p>
       ${saved ? `<p class="saved">Catalogue saved. Shoppers see new prices after they refresh the site.</p>` : ""}
       <table class="catalogue"><tbody>${rows}</tbody></table>
@@ -511,9 +514,14 @@ export function websitePage(business, saved) {
     body: `
       <p class="eyebrow">Public site</p>
       <h1>Website details</h1>
-      <p class="muted">These fields are the bank account, WhatsApp number, and social links used on the website.</p>
+      <p class="muted">Bank account, delivery fee, WhatsApp, and social links used on the public shop.</p>
       ${saved ? `<p class="saved">Website details saved.</p>` : ""}
       <form class="fields" method="post" action="/admin/website">
+        <h2>Orders</h2>
+        <label>Delivery per order (PKR)
+          <input name="deliveryCharge" value="${esc(business.deliveryCharge ?? 400)}" inputmode="numeric" required />
+        </label>
+        <p class="muted">Flat fee added once per order at checkout (same value as on the Catalogue page).</p>
         <h2>Contact</h2>
         ${field("whatsappNumber", "WhatsApp number", business.whatsappNumber)}
         <h2>Social links</h2>

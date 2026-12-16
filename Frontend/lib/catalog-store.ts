@@ -1,3 +1,4 @@
+import { siteConfig } from "@/config/site";
 import { staticProducts } from "@/data/products";
 import type { DecantSize, Product } from "@/lib/types";
 
@@ -7,7 +8,12 @@ export type CatalogPatch = {
 };
 
 let liveProducts: Product[] | null = null;
+let liveDeliveryCharge: number | null = null;
 const listeners = new Set<() => void>();
+
+export function getDeliveryCharge() {
+  return liveDeliveryCharge ?? siteConfig.deliveryCharge;
+}
 
 function notify() {
   for (const listener of listeners) {
@@ -22,7 +28,13 @@ export function subscribeCatalog(listener: () => void) {
   };
 }
 
-export function applyCatalogFromApi(patches: CatalogPatch[]) {
+export function applyCatalogFromApi(
+  patches: CatalogPatch[],
+  deliveryCharge?: number,
+) {
+  if (typeof deliveryCharge === "number" && Number.isFinite(deliveryCharge) && deliveryCharge >= 0) {
+    liveDeliveryCharge = Math.round(deliveryCharge);
+  }
   const byId = new Map(patches.map((patch) => [patch.id, patch]));
   liveProducts = staticProducts
     .filter((product) => byId.has(product.id))

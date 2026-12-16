@@ -1,6 +1,6 @@
 import type { Category } from "@/config/site";
 
-export const DECANT_SIZES = ["2ml", "5ml", "10ml", "15ml"] as const;
+export const DECANT_SIZES = ["5ml", "10ml", "15ml"] as const;
 
 export type DecantSize = (typeof DECANT_SIZES)[number];
 

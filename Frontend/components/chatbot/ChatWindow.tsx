@@ -33,7 +33,7 @@ export function ChatWindow({
     <section
       role="dialog"
       aria-label="RAHZAR assistant"
-      className={`chat-panel flex flex-col border border-gold/30 bg-matte shadow-2xl ${frame}`}
+      className={`chat-panel flex flex-col rounded-sm border border-gold/35 bg-matte/98 shadow-[0_24px_60px_rgba(26,20,16,0.16)] ${frame}`}
     >
       <ChatHeader minimized={minimized} onMinimize={onMinimize} onClose={onClose} />
       {minimized ? null : (

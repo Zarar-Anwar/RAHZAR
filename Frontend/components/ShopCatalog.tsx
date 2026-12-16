@@ -63,7 +63,7 @@ export function ShopCatalog() {
 
   return (
     <div className="mx-auto w-full max-w-6xl px-4 py-10 sm:px-5 md:px-8">
-      <div className="grid gap-4 border border-gold/15 bg-matte p-4 md:grid-cols-[1.4fr_0.8fr_0.8fr]">
+      <div className="surface-panel grid gap-4 p-4 md:grid-cols-[1.4fr_0.8fr_0.8fr] md:p-5">
         <label className="relative block">
           <span className="sr-only">Search perfumes</span>
           <Search
@@ -112,17 +112,13 @@ export function ShopCatalog() {
               type="button"
               aria-pressed={selected}
               onClick={() => selectCategory(item)}
-              className={`min-h-11 border px-4 py-2 text-[11px] uppercase tracking-[0.16em] transition duration-300 ${
-                selected
-                  ? "border-gold bg-gold text-ink"
-                  : "border-gold/25 text-ivory hover:border-gold"
-              }`}
+              className={`chip ${selected ? "chip-active" : ""}`}
             >
               {item === "All" ? "All" : item === "Men" ? "Men's" : item === "Women" ? "Women's" : "Unisex"}
             </button>
           );
         })}
-        <p className="w-full text-xs tracking-[0.14em] text-ivory/50 uppercase sm:ml-auto sm:w-auto">
+        <p className="w-full text-xs tracking-[0.14em] text-ink/50 uppercase sm:ml-auto sm:w-auto">
           {visible.length} {visible.length === 1 ? "fragrance" : "fragrances"}
         </p>
       </div>

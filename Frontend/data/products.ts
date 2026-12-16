@@ -36,7 +36,6 @@ export const staticProducts: Product[] = catalog.products
     image: bottleArt[index % bottleArt.length],
     featured: true,
     sizes: {
-      "2ml": priceFor(item.sizes, 2),
       "5ml": priceFor(item.sizes, 5),
       "10ml": priceFor(item.sizes, 10),
       "15ml": priceFor(item.sizes, 15),

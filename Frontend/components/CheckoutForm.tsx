@@ -195,7 +195,7 @@ export function CheckoutForm() {
         Complete Order
       </button>
       {submitError ? <p className="text-sm text-danger">{submitError}</p> : null}
-      <p className="text-xs leading-5 text-ivory/50">
+      <p className="text-xs leading-5 text-ink/50">
         Completing the order does not confirm payment. You will see a thank-you message with the bank account.
       </p>
     </form>

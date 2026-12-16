@@ -6,14 +6,14 @@ export function Logo({ className = "" }: { className?: string }) {
       <img
         src={siteConfig.logo}
         alt="RAHZAR"
-        className={`h-8 w-auto ${className}`}
+        className={`h-8 w-auto drop-shadow-[0_2px_8px_rgba(154,107,40,0.2)] md:h-9 ${className}`}
       />
     );
   }
 
   return (
     <span
-      className={`font-serif text-[1.15rem] tracking-[0.22em] text-gold min-[380px]:text-[1.35rem] min-[380px]:tracking-[0.32em] md:tracking-[0.42em] ${className}`}
+      className={`font-serif text-[1.15rem] tracking-[0.22em] text-gold drop-shadow-[0_1px_0_rgba(232,200,130,0.45)] min-[380px]:text-[1.35rem] min-[380px]:tracking-[0.32em] md:text-[1.45rem] md:tracking-[0.42em] ${className}`}
     >
       RAHZAR
     </span>

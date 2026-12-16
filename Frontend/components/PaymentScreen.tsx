@@ -23,11 +23,11 @@ export function PaymentScreen() {
       />
       <div className="mx-auto w-full max-w-6xl px-4 py-10 sm:px-5 md:px-8">
         {order === undefined ? (
-          <p className="text-sm text-ivory/60">Loading your order…</p>
+          <p className="text-sm text-ink/60">Loading your order…</p>
         ) : order === null ? (
-          <div className="border border-gold/20 px-6 py-16 text-center">
-            <p className="font-serif text-4xl text-ivory">No order is waiting</p>
-            <p className="mt-3 text-sm text-ivory/65">
+          <div className="empty-state">
+            <p className="title-serif text-4xl">No order is waiting</p>
+            <p className="mt-3 text-sm text-ink/65">
               Complete checkout to receive bank details for this browser session.
             </p>
             <Link href="/shop" className="btn-gold mt-8">

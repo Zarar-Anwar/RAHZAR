@@ -14,7 +14,7 @@ export function ChatOptions({
           key={option.id}
           type="button"
           onClick={() => onSelect(option)}
-          className="min-h-11 border border-gold/30 px-3 py-2 text-left text-sm leading-5 break-words text-ivory transition duration-300 hover:border-gold hover:text-gold"
+          className="min-h-11 rounded-sm border border-gold/30 bg-matte/90 px-3 py-2.5 text-left text-sm leading-5 break-words text-ink shadow-sm transition duration-300 hover:border-gold hover:bg-soft hover:text-gold-deep"
         >
           {option.label}
         </button>

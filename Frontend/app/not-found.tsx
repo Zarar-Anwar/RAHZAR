@@ -2,12 +2,24 @@ import Link from "next/link";
 
 export default function NotFound() {
   return (
-    <div className="mx-auto flex min-h-[70vh] w-full max-w-3xl flex-col items-start justify-center px-4 pt-24 sm:px-5 sm:pt-28 md:px-8">
-      <p className="eyebrow">404</p>
-      <h1 className="mt-4 font-serif text-[clamp(2.25rem,8vw,3rem)] text-ivory">This page is not in the house.</h1>
-      <Link href="/" className="btn-gold mt-8">
-        Return home
-      </Link>
+    <div className="page-hero-band flex min-h-[72vh] flex-col justify-center">
+      <div className="relative mx-auto w-full max-w-3xl px-4 py-24 sm:px-5 md:px-8">
+        <p className="eyebrow">404</p>
+        <h1 className="title-serif mt-5 text-[clamp(2.25rem,8vw,3.25rem)]">
+          This page is not in the house.
+        </h1>
+        <p className="section-intro mt-5">
+          The scent you followed may have moved. Return to the collection or message us on WhatsApp.
+        </p>
+        <div className="mt-8 flex flex-wrap gap-3">
+          <Link href="/" className="btn-gold">
+            Return home
+          </Link>
+          <Link href="/shop" className="btn-line">
+            Shop collection
+          </Link>
+        </div>
+      </div>
     </div>
   );
 }

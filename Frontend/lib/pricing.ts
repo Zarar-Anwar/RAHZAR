@@ -1,4 +1,4 @@
-import { siteConfig } from "@/config/site";
+import { getDeliveryCharge } from "@/lib/catalog-store";
 import type { DecantSize, Product } from "@/lib/types";
 
 export function formatPkr(amount: number) {
@@ -20,7 +20,7 @@ export function lineTotal(price: number, quantity: number) {
 }
 
 export function orderTotals(subtotal: number) {
-  const delivery = siteConfig.deliveryCharge;
+  const delivery = getDeliveryCharge();
   return {
     subtotal,
     delivery,

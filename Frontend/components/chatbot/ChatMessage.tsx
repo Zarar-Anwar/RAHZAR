@@ -16,8 +16,10 @@ export function ChatMessage({
   return (
     <div className={`flex ${mine ? "justify-end" : "justify-start"}`}>
       <div
-        className={`max-w-[92%] px-3 py-2 text-sm leading-6 break-words sm:max-w-[88%] ${
-          mine ? "bg-gold text-ink" : "border border-gold/20 bg-ink text-ivory"
+        className={`max-w-[92%] rounded-sm px-3.5 py-2.5 text-sm leading-6 break-words shadow-sm sm:max-w-[88%] ${
+          mine
+            ? "bg-gradient-to-br from-gold-light via-gold to-gold-deep text-matte"
+            : "border border-gold/25 bg-ivory/95 text-ink"
         }`}
       >
         <p className="whitespace-pre-line">{message.text}</p>
@@ -29,7 +31,7 @@ export function ChatMessage({
                   key={link.href + link.label}
                   href={link.href}
                   onClick={onNavigate}
-                  className="border border-gold/40 px-3 py-2 text-center text-[11px] uppercase tracking-[0.16em] text-gold hover:bg-gold hover:text-ink"
+                  className="rounded-sm border border-gold/40 bg-matte/80 px-3 py-2 text-center text-[11px] uppercase tracking-[0.16em] text-gold transition hover:border-gold hover:bg-gold hover:text-matte"
                 >
                   {link.label}
                 </Link>
@@ -39,7 +41,7 @@ export function ChatMessage({
                   href={link.href}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="border border-gold/40 px-3 py-2 text-center text-[11px] uppercase tracking-[0.16em] text-gold hover:bg-gold hover:text-ink"
+                  className="rounded-sm border border-gold/40 bg-matte/80 px-3 py-2 text-center text-[11px] uppercase tracking-[0.16em] text-gold transition hover:border-gold hover:bg-gold hover:text-matte"
                 >
                   {link.label}
                 </a>

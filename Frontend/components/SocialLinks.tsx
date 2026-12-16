@@ -54,8 +54,7 @@ export function SocialLinks({ className = "" }: { className?: string }) {
     <ul className={`flex items-center gap-3 ${className}`}>
       {links.map((link) => {
         const Icon = icons[link.id];
-        const classNames =
-          "flex h-11 w-11 items-center justify-center border border-gold/25 text-ivory transition duration-300 hover:border-gold hover:text-gold";
+        const classNames = "social-icon";
 
         return (
           <li key={link.id}>
@@ -73,7 +72,7 @@ export function SocialLinks({ className = "" }: { className?: string }) {
               <span
                 aria-label={`${link.label} is not configured yet`}
                 title={`Add the ${link.label} link in config/business.json`}
-                className={`${classNames} cursor-not-allowed opacity-40 hover:border-gold/25 hover:text-ivory`}
+                className={`${classNames} cursor-not-allowed opacity-40 hover:border-gold/25 hover:text-gold`}
               >
                 <Icon />
               </span>

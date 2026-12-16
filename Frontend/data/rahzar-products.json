@@ -10,12 +10,11 @@
   "inventoryPlan": {
     "sourceBottleVolumeMl": 100,
     "decantsPerProduct": {
-      "2ml": 5,
       "5ml": 3,
       "10ml": 3,
       "15ml": 3
     },
-    "totalDecantsPerProduct": 14
+    "totalDecantsPerProduct": 9
   },
   "products": [
     {
@@ -27,11 +26,6 @@
       "description": null,
       "fragranceNotes": null,
       "sizes": [
-        {
-          "ml": 2,
-          "pricePKR": 0,
-          "stock": 5
-        },
         {
           "ml": 5,
           "pricePKR": 0,
@@ -48,7 +42,7 @@
           "stock": 3
         }
       ],
-      "totalStock": 14,
+      "totalStock": 9,
       "bottleVolumeMl": 100,
       "authenticity": "Decanted from sealed original branded perfume",
       "currency": "PKR",
@@ -64,11 +58,6 @@
       "fragranceNotes": null,
       "sizes": [
         {
-          "ml": 2,
-          "pricePKR": 0,
-          "stock": 5
-        },
-        {
           "ml": 5,
           "pricePKR": 0,
           "stock": 3
@@ -84,7 +73,7 @@
           "stock": 3
         }
       ],
-      "totalStock": 14,
+      "totalStock": 9,
       "bottleVolumeMl": 100,
       "authenticity": "Decanted from sealed original branded perfume",
       "currency": "PKR",
@@ -100,11 +89,6 @@
       "fragranceNotes": null,
       "sizes": [
         {
-          "ml": 2,
-          "pricePKR": 0,
-          "stock": 5
-        },
-        {
           "ml": 5,
           "pricePKR": 0,
           "stock": 3
@@ -120,7 +104,7 @@
           "stock": 3
         }
       ],
-      "totalStock": 14,
+      "totalStock": 9,
       "bottleVolumeMl": 100,
       "authenticity": "Decanted from sealed original branded perfume",
       "currency": "PKR",
@@ -136,11 +120,6 @@
       "fragranceNotes": null,
       "sizes": [
         {
-          "ml": 2,
-          "pricePKR": 0,
-          "stock": 5
-        },
-        {
           "ml": 5,
           "pricePKR": 0,
           "stock": 3
@@ -156,7 +135,7 @@
           "stock": 3
         }
       ],
-      "totalStock": 14,
+      "totalStock": 9,
       "bottleVolumeMl": 100,
       "authenticity": "Decanted from sealed original branded perfume",
       "currency": "PKR",
@@ -172,11 +151,6 @@
       "fragranceNotes": null,
       "sizes": [
         {
-          "ml": 2,
-          "pricePKR": 0,
-          "stock": 5
-        },
-        {
           "ml": 5,
           "pricePKR": 0,
           "stock": 3
@@ -192,7 +166,7 @@
           "stock": 3
         }
       ],
-      "totalStock": 14,
+      "totalStock": 9,
       "bottleVolumeMl": 100,
       "authenticity": "Decanted from sealed original branded perfume",
       "currency": "PKR",
@@ -208,11 +182,6 @@
       "fragranceNotes": null,
       "sizes": [
         {
-          "ml": 2,
-          "pricePKR": 0,
-          "stock": 5
-        },
-        {
           "ml": 5,
           "pricePKR": 0,
           "stock": 3
@@ -228,7 +197,7 @@
           "stock": 3
         }
       ],
-      "totalStock": 14,
+      "totalStock": 9,
       "bottleVolumeMl": 100,
       "authenticity": "Decanted from sealed original branded perfume",
       "currency": "PKR",

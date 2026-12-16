@@ -21,11 +21,11 @@ export function CartScreen() {
       />
       <div className="mx-auto w-full max-w-6xl px-4 py-10 sm:px-5 md:px-8">
         {!ready ? (
-          <p className="text-sm text-ivory/60">Opening your cart…</p>
+          <p className="text-sm text-ink/60">Opening your cart…</p>
         ) : lines.length === 0 && missing.length === 0 ? (
-          <div className="border border-gold/20 px-6 py-16 text-center">
-            <p className="font-serif text-4xl text-ivory">Your cart is empty</p>
-            <p className="mt-3 text-sm text-ivory/65">Choose a fragrance and a decant size to begin.</p>
+          <div className="empty-state">
+            <p className="title-serif text-4xl">Your cart is empty</p>
+            <p className="mt-3 text-sm text-ink/65">Choose a fragrance and a decant size to begin.</p>
             <Link href="/shop" className="btn-gold mt-8">
               Shop the collection
             </Link>
@@ -37,7 +37,7 @@ export function CartScreen() {
                 <CartItem key={`${line.product.id}-${line.size}`} line={line} />
               ))}
               {missing.map((item) => (
-                <p key={`${item.productId}-${item.size}`} className="py-4 text-sm text-ivory/60">
+                <p key={`${item.productId}-${item.size}`} className="py-4 text-sm text-ink/60">
                   One saved item is no longer in the catalogue and was left out of the total.
                 </p>
               ))}

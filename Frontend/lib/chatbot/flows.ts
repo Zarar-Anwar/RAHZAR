@@ -1,5 +1,5 @@
 import { siteConfig, type Category } from "@/config/site";
-import { getCatalogProducts, getProductFromCatalog } from "@/lib/catalog-store";
+import { getCatalogProducts, getDeliveryCharge, getProductFromCatalog } from "@/lib/catalog-store";
 import { resolveCart } from "@/lib/cart";
 import type { ChatLink, ChatMessage, ChatOption, Conversation } from "@/lib/chatbot/types";
 import { WELCOME_TEXT } from "@/lib/chatbot/types";
@@ -341,7 +341,7 @@ export function showDelivery(conversation: Conversation, label = "Delivery") {
     userLine(label),
     {
       role: "bot",
-      text: `Delivery is ${formatPkr(siteConfig.deliveryCharge)} for each order. It is added once, on top of the perfume subtotal.`,
+      text: `Delivery is ${formatPkr(getDeliveryCharge())} for each order. It is added once, on top of the perfume subtotal.`,
       options: [backOption()],
     },
   ]);

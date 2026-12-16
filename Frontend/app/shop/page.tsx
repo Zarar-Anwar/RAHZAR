@@ -16,7 +16,7 @@ export default function ShopPage() {
         title="Shop"
         text="Search the house, filter by fragrance category, and choose a decant size on each perfume."
       />
-      <Suspense fallback={<p className="px-5 py-10 text-sm text-ivory/60">Loading the collection…</p>}>
+      <Suspense fallback={<p className="px-5 py-10 text-sm text-ink/60">Loading the collection…</p>}>
         <ShopCatalog />
       </Suspense>
     </>

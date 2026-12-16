@@ -69,7 +69,7 @@ export function ChatbotWidget() {
           setOpen((value) => !value);
           setMinimized(false);
         }}
-        className={`fixed right-4 z-[60] flex h-14 w-14 items-center justify-center border border-gold bg-ink text-gold shadow-xl transition duration-300 hover:bg-gold hover:text-ink bottom-[calc(1rem+env(safe-area-inset-bottom))] sm:right-5 ${
+        className={`btn-gold fixed right-4 z-[60] h-14 w-14 min-h-0 rounded-full border border-gold-light/40 p-0 shadow-[0_14px_36px_rgba(154,107,40,0.35)] bottom-[calc(1rem+env(safe-area-inset-bottom))] sm:right-5 ${
           open ? "max-sm:hidden" : ""
         }`}
       >

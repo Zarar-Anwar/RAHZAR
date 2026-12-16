@@ -33,7 +33,7 @@ export function ContactForm() {
   );
 
   return (
-    <form onSubmit={submit} noValidate className="space-y-5">
+    <form onSubmit={submit} noValidate className="surface-panel space-y-5 p-6 sm:p-7">
       <label className="block" htmlFor="contact-name">
         <span className="label">Name</span>
         <input
@@ -70,7 +70,7 @@ export function ContactForm() {
         Prepare message
       </button>
       {ready ? (
-        <div className="border border-gold/25 p-4 text-sm leading-7 text-ivory/75">
+        <div className="border border-gold/25 p-4 text-sm leading-7 text-ink/75">
           <p>
             This form is not connected to a server yet, so the message stays on this page.
             {siteConfig.whatsappNumber

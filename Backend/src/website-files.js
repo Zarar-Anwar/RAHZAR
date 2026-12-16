@@ -2,6 +2,7 @@ import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { db } from "./db.js";
+import { DECANT_ML, priceKey, stockKey } from "./sizes.js";
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
 const catalogFiles = [
@@ -23,12 +24,12 @@ function audienceToCategory(audience) {
 function rowToCatalogProduct(row, existing) {
   const audience = row.category;
   const base = existing ?? {};
-  const sizes = [2, 5, 10, 15].map((ml) => ({
+  const sizes = DECANT_ML.map((ml) => ({
     ml,
-    pricePKR: row[`price_${ml}`],
-    stock: row[`stock_${ml}`],
+    pricePKR: row[priceKey(ml)],
+    stock: row[stockKey(ml)],
   }));
-  const totalStock = row.stock_2 + row.stock_5 + row.stock_10 + row.stock_15;
+  const totalStock = DECANT_ML.reduce((sum, ml) => sum + row[stockKey(ml)], 0);
   return {
     id: row.id,
     name: row.name,
@@ -57,22 +58,83 @@ export function publishCatalogue() {
   }
 }
 
+function deliveryFromCatalogJson() {
+  const path = catalogFiles[0];
+  if (!path) return null;
+  try {
+    const catalog = JSON.parse(readFileSync(path, "utf8"));
+    const charge = Number(catalog?.delivery?.chargePKR);
+    if (Number.isFinite(charge) && charge >= 0) return Math.round(charge);
+  } catch {
+    // ignore
+  }
+  return null;
+}
+
+export function getDeliveryCharge() {
+  try {
+    const business = readBusiness();
+    const fromBusiness = Number(business.deliveryCharge);
+    if (Number.isFinite(fromBusiness) && fromBusiness >= 0) return Math.round(fromBusiness);
+  } catch {
+    // ignore
+  }
+  const fromEnv = Number(process.env.DELIVERY_CHARGE);
+  if (Number.isFinite(fromEnv) && fromEnv >= 0) return Math.round(fromEnv);
+  const fromCatalog = deliveryFromCatalogJson();
+  if (fromCatalog !== null) return fromCatalog;
+  return 400;
+}
+
+export function syncDeliveryInCatalogFiles(charge) {
+  const rounded = Math.max(0, Math.round(Number(charge) || 0));
+  for (const file of catalogFiles) {
+    const catalog = JSON.parse(readFileSync(file, "utf8"));
+    catalog.delivery = {
+      ...(catalog.delivery || {}),
+      chargePKR: rounded,
+      chargeType: catalog.delivery?.chargeType || "per_order",
+      includedInProductPrices: catalog.delivery?.includedInProductPrices ?? false,
+    };
+    writeJson(file, catalog);
+  }
+}
+
 export function readBusiness() {
   return JSON.parse(readFileSync(businessFile, "utf8"));
 }
 
 export function writeBusiness(input) {
   const current = readBusiness();
-  current.whatsappNumber = String(input.whatsappNumber || "").trim();
-  current.instagram = String(input.instagram || "").trim();
-  current.facebook = String(input.facebook || "").trim();
-  current.tiktok = String(input.tiktok || "").trim();
-  current.bank = {
-    name: String(input.bankName || "").trim(),
-    accountTitle: String(input.accountTitle || "").trim(),
-    accountNumber: String(input.accountNumber || "").trim(),
-    iban: String(input.iban || "").trim(),
-  };
+  if (input.deliveryCharge !== undefined && input.deliveryCharge !== "") {
+    current.deliveryCharge = Math.max(0, Math.round(Number(input.deliveryCharge) || 0));
+    syncDeliveryInCatalogFiles(current.deliveryCharge);
+  }
+  if (input.whatsappNumber !== undefined) {
+    current.whatsappNumber = String(input.whatsappNumber || "").trim();
+  }
+  if (input.instagram !== undefined) {
+    current.instagram = String(input.instagram || "").trim();
+  }
+  if (input.facebook !== undefined) {
+    current.facebook = String(input.facebook || "").trim();
+  }
+  if (input.tiktok !== undefined) {
+    current.tiktok = String(input.tiktok || "").trim();
+  }
+  if (
+    input.bankName !== undefined ||
+    input.accountTitle !== undefined ||
+    input.accountNumber !== undefined ||
+    input.iban !== undefined
+  ) {
+    current.bank = {
+      name: String(input.bankName ?? current.bank?.name ?? "").trim(),
+      accountTitle: String(input.accountTitle ?? current.bank?.accountTitle ?? "").trim(),
+      accountNumber: String(input.accountNumber ?? current.bank?.accountNumber ?? "").trim(),
+      iban: String(input.iban ?? current.bank?.iban ?? "").trim(),
+    };
+  }
   writeJson(businessFile, current);
   return current;
 }

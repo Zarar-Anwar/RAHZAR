@@ -44,19 +44,22 @@ export default function ContactPage() {
       />
       <div className="mx-auto grid w-full max-w-6xl gap-12 px-4 py-12 sm:px-5 sm:py-14 md:px-8 lg:grid-cols-2">
         <section>
-          <ul className="divide-y divide-gold/15 border-y border-gold/15">
+          <ul className="surface-panel divide-y divide-gold/15">
             {channels.map((channel) => (
-              <li key={channel.label} className="flex flex-col items-start gap-3 py-4 sm:flex-row sm:items-center sm:justify-between">
+              <li
+                key={channel.label}
+                className="flex flex-col items-start gap-3 px-5 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6"
+              >
                 <div>
                   <p className="text-[11px] uppercase tracking-[0.18em] text-gold">{channel.label}</p>
-                  <p className="mt-1 text-sm break-all text-ivory/70">{channel.value}</p>
+                  <p className="mt-1 text-sm break-all text-ink/70">{channel.value}</p>
                 </div>
                 {channel.href ? (
                   <a
                     href={channel.href}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex min-h-11 items-center text-[11px] uppercase tracking-[0.16em] text-ivory hover:text-gold"
+                    className="btn-line min-h-10 px-4 py-2 text-[10px]"
                   >
                     Open
                   </a>
@@ -67,8 +70,8 @@ export default function ContactPage() {
           <SocialLinks className="mt-6" />
         </section>
         <section>
-          <h2 className="font-serif text-3xl text-ivory">Message</h2>
-          <p className="mt-3 text-sm leading-7 text-ivory/65">
+          <h2 className="title-serif text-3xl">Message</h2>
+          <p className="mt-3 text-sm leading-7 text-ink/65">
             The form checks your details on this page. It does not send mail until a backend is added.
           </p>
           <div className="mt-6">

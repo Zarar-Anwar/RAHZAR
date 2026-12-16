@@ -1,10 +1,10 @@
 import { db } from "./db.js";
 
-const SIZES = ["2ml", "5ml", "10ml", "15ml"];
+import { DECANT_SIZE_LABELS, priceKey } from "./sizes.js";
 
 function priceForProduct(product, size) {
-  const map = { "2ml": "price_2", "5ml": "price_5", "10ml": "price_10", "15ml": "price_15" };
-  return product[map[size]] ?? 0;
+  const ml = Number(String(size).replace("ml", ""));
+  return product[priceKey(ml)] ?? 0;
 }
 
 export function parseManualOrderBody(body) {
@@ -41,7 +41,7 @@ export function parseManualOrderBody(body) {
     if (!Number.isFinite(quantity) || quantity < 1) continue;
 
     const size = String(body[`line_${index}_size`] || "");
-    if (!SIZES.includes(size)) continue;
+    if (!DECANT_SIZE_LABELS.includes(size)) continue;
 
     const productId = String(body[`line_${index}_product`] || "");
     if (productId === "custom") {
