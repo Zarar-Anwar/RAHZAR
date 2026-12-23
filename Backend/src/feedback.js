@@ -9,6 +9,21 @@ function makeToken() {
   return randomBytes(24).toString("base64url");
 }
 
+export function listPublicFeedback(limit = 8) {
+  const cap = Math.min(24, Math.max(1, Math.round(Number(limit) || 8)));
+  return db
+    .prepare(
+      `SELECT f.id, f.author_name, f.author_city, f.rating, f.body, f.created_at,
+              p.brand AS product_brand, p.name AS product_name
+       FROM product_feedback f
+       LEFT JOIN products p ON p.id = f.product_id
+       WHERE f.is_public = 1
+       ORDER BY f.created_at DESC
+       LIMIT ?`,
+    )
+    .all(cap);
+}
+
 export function listFeedback({ productId = "" } = {}) {
   const rows = db
     .prepare(
@@ -109,11 +124,18 @@ export function submitFeedbackViaInvite(token, input) {
   }
 
   const invite = check.invite;
+  let authorCity = String(input.authorCity || input.author_city || "").trim();
+  if (!authorCity && invite.order_reference) {
+    const order = db
+      .prepare("SELECT city FROM orders WHERE reference = ?")
+      .get(invite.order_reference);
+    authorCity = order?.city ? String(order.city).trim() : "";
+  }
   const createdAt = nowIso();
   const insert = db.prepare(`
     INSERT INTO product_feedback (
-      invite_token, product_id, order_reference, author_name, rating, body, is_public, created_at, updated_at
-    ) VALUES (?, ?, ?, ?, ?, ?, 1, ?, ?)
+      invite_token, product_id, order_reference, author_name, author_city, rating, body, is_public, created_at, updated_at
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, 1, ?, ?)
   `);
   const markUsed = db.prepare(`UPDATE feedback_invites SET used_at = ? WHERE token = ? AND used_at IS NULL`);
 
@@ -129,6 +151,7 @@ export function submitFeedbackViaInvite(token, input) {
       invite.product_id,
       invite.order_reference || "",
       authorName || invite.customer_name || "RAHZAR customer",
+      authorCity.slice(0, 120),
       rating,
       body.slice(0, 4000),
       createdAt,
@@ -149,6 +172,7 @@ export function createFeedbackManual(input) {
   if (!product) return { error: "Choose a catalogue decant." };
 
   const authorName = String(input.author_name || "").trim() || "Guest";
+  const authorCity = String(input.author_city || "").trim();
   const body = String(input.body || "").trim();
   const rating = Math.min(5, Math.max(1, Math.round(Number(input.rating) || 5)));
   if (body.length < 3) return { error: "Review text is required." };
@@ -157,13 +181,14 @@ export function createFeedbackManual(input) {
   const result = db
     .prepare(
       `INSERT INTO product_feedback (
-        invite_token, product_id, order_reference, author_name, rating, body, is_public, created_at, updated_at
-      ) VALUES (NULL, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        invite_token, product_id, order_reference, author_name, author_city, rating, body, is_public, created_at, updated_at
+      ) VALUES (NULL, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     )
     .run(
       productId,
       String(input.order_reference || "").trim(),
       authorName,
+      authorCity.slice(0, 120),
       rating,
       body.slice(0, 4000),
       input.is_public === "0" || input.is_public === "off" ? 0 : 1,
@@ -182,6 +207,7 @@ export function updateFeedback(id, input) {
   if (!product) return { error: "Choose a catalogue decant." };
 
   const authorName = String(input.author_name || "").trim() || "Guest";
+  const authorCity = String(input.author_city ?? row.author_city ?? "").trim();
   const body = String(input.body || "").trim();
   const rating = Math.min(5, Math.max(1, Math.round(Number(input.rating) || row.rating)));
   if (body.length < 3) return { error: "Review text is required." };
@@ -189,13 +215,14 @@ export function updateFeedback(id, input) {
   const updatedAt = nowIso();
   db.prepare(
     `UPDATE product_feedback
-     SET product_id = ?, order_reference = ?, author_name = ?, rating = ?, body = ?,
+     SET product_id = ?, order_reference = ?, author_name = ?, author_city = ?, rating = ?, body = ?,
          is_public = ?, updated_at = ?
      WHERE id = ?`,
   ).run(
     productId,
     String(input.order_reference ?? row.order_reference ?? "").trim(),
     authorName,
+    authorCity.slice(0, 120),
     rating,
     body.slice(0, 4000),
     input.is_public === "0" || input.is_public === "off" ? 0 : 1,

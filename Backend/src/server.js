@@ -24,6 +24,7 @@ import {
   getInviteForPublic,
   listFeedback,
   listInvitesForOrder,
+  listPublicFeedback,
   submitFeedbackViaInvite,
   updateFeedback,
 } from "./feedback.js";
@@ -180,6 +181,28 @@ app.options("/api/delivery-quote", (_request, response) => {
   response.set("Access-Control-Allow-Origin", "*");
   response.set("Access-Control-Allow-Methods", "POST, OPTIONS");
   response.set("Access-Control-Allow-Headers", "Content-Type");
+  response.sendStatus(204);
+});
+
+app.get("/api/feedback/public", (request, response) => {
+  corsPublic(response);
+  const limit = Number(request.query.limit) || 8;
+  const rows = listPublicFeedback(limit).map((row) => ({
+    id: row.id,
+    authorName: row.author_name,
+    authorCity: row.author_city || "",
+    rating: row.rating,
+    body: row.body,
+    productBrand: row.product_brand || "",
+    productName: row.product_name || "",
+    createdAt: row.created_at,
+  }));
+  response.json({ reviews: rows });
+});
+
+app.options("/api/feedback/public", (_request, response) => {
+  response.set("Access-Control-Allow-Origin", "*");
+  response.set("Access-Control-Allow-Methods", "GET, OPTIONS");
   response.sendStatus(204);
 });
 

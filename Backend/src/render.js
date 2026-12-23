@@ -415,14 +415,15 @@ export function feedbackListPage(feedbackRows, products, { productId = "", saved
     feedbackRows.length === 0
       ? `<p class="muted">No reviews yet. Create a one-time link from an order, or add a review manually.</p>`
       : `<table>
-          <thead><tr><th>Decant</th><th>Author</th><th>Rating</th><th>Review</th><th>Order</th><th>When</th><th></th></tr></thead>
+          <thead><tr><th>Decant</th><th>Author</th><th>Rating</th><th>Review</th><th>Home</th><th>Order</th><th>When</th><th></th></tr></thead>
           <tbody>${feedbackRows
             .map(
               (row) => `<tr>
                 <td>${esc(row.product_brand || "")} ${esc(row.product_name || row.product_id)}</td>
-                <td>${esc(row.author_name)}</td>
+                <td>${esc(row.author_name)}${row.author_city ? `<br><span class="muted">${esc(row.author_city)}</span>` : ""}</td>
                 <td class="stars" title="${row.rating}/5">${starLabel(row.rating)}</td>
                 <td>${esc(row.body.length > 80 ? `${row.body.slice(0, 80)}…` : row.body)}</td>
+                <td>${row.is_public ? "Home" : "Hidden"}</td>
                 <td>${row.order_reference ? esc(row.order_reference) : "—"}</td>
                 <td>${esc(when(row.created_at))}</td>
                 <td class="actions">
@@ -490,12 +491,13 @@ export function feedbackFormPage({ mode, feedback, products, error }) {
       <form class="fields" method="post" action="${isEdit ? `/admin/feedback/${feedback.id}/edit` : "/admin/feedback/new"}">
         <label>Decant<select name="product_id" required>${productOptions}</select></label>
         <label>Author name<input name="author_name" value="${esc(feedback?.author_name || "")}" required /></label>
+        <label>City (shown on homepage)<input name="author_city" value="${esc(feedback?.author_city || "")}" placeholder="Lahore" /></label>
         <label>Order reference (optional)<input name="order_reference" value="${esc(feedback?.order_reference || "")}" placeholder="RZ-…" /></label>
         <label>Rating<select name="rating">${ratings}</select></label>
         <label>Review<textarea name="body" rows="5" required>${esc(feedback?.body || "")}</textarea></label>
         <label class="check">
           <input type="checkbox" name="is_public" value="1" ${feedback?.is_public !== 0 ? "checked" : ""} />
-          Show publicly when we display reviews (coming on shop)
+          Show on homepage &ldquo;What wearers say&rdquo; section
         </label>
         <div class="actions">
           <button type="submit">Save review</button>

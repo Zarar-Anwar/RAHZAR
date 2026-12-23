@@ -120,6 +120,14 @@ function ensureProductColumn(name, definition) {
 ensureProductColumn("price_100", "INTEGER NOT NULL DEFAULT 0");
 ensureProductColumn("stock_100", "INTEGER NOT NULL DEFAULT 0");
 
+function ensureFeedbackColumn(name, definition) {
+  const columns = db.prepare("PRAGMA table_info(product_feedback)").all();
+  if (columns.some((column) => column.name === name)) return;
+  db.exec(`ALTER TABLE product_feedback ADD COLUMN ${name} ${definition}`);
+}
+
+ensureFeedbackColumn("author_city", "TEXT NOT NULL DEFAULT ''");
+
 const productCount = db.prepare("SELECT COUNT(*) AS count FROM products").get();
 if (productCount.count === 0) {
   const catalogPath = path.join(root, "..", "Frontend", "data", "rahzar-products.json");
