@@ -18,7 +18,8 @@ if (existsSync(envPath)) {
 const dataDir = path.join(root, "data");
 mkdirSync(dataDir, { recursive: true });
 
-export const db = new DatabaseSync(path.join(dataDir, "rahzar.db"));
+const dbPath = process.env.RAHZAR_DB_PATH || path.join(dataDir, "rahzar.db");
+export const db = new DatabaseSync(dbPath);
 
 db.exec(`
   PRAGMA foreign_keys = ON;
@@ -82,6 +83,10 @@ db.exec(`
     city TEXT NOT NULL DEFAULT '',
     notes TEXT NOT NULL DEFAULT '',
     created_at TEXT NOT NULL
+  );
+  CREATE TABLE IF NOT EXISTS shop_settings (
+    key TEXT PRIMARY KEY,
+    value TEXT NOT NULL
   );
 `);
 

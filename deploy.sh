@@ -64,17 +64,8 @@ log() {
 # Pull first, then re-run this file so a newer deploy.sh is the one that builds.
 if [[ "${GIT_PULL:-1}" == "1" && "${DEPLOY_PULLED:-}" != "1" && -d "${APP_DIR}/.git" ]]; then
   log "Pulling latest code..."
-  stashed=0
-  if ! git -C "${APP_DIR}" diff --quiet -- Frontend/config/business.json \
-    || ! git -C "${APP_DIR}" diff --cached --quiet -- Frontend/config/business.json; then
-    git -C "${APP_DIR}" stash push -m "deploy business.json" -- Frontend/config/business.json
-    stashed=1
-  fi
   git -C "${APP_DIR}" fetch origin
   git -C "${APP_DIR}" pull --ff-only
-  if [[ "${stashed}" -eq 1 ]]; then
-    git -C "${APP_DIR}" stash pop || true
-  fi
   export DEPLOY_PULLED=1
   exec bash "${APP_DIR}/deploy.sh" "$@"
 fi
@@ -230,15 +221,6 @@ else
   chmod 600 "${ENV_FILE}"
 fi
 
-log "Pointing the shop at https://${DOMAIN} ..."
-"${NODE_BIN}" --input-type=module -e "
-import { readFileSync, writeFileSync } from 'node:fs';
-const file = process.argv[1];
-const business = JSON.parse(readFileSync(file, 'utf8'));
-business.orderApiUrl = 'https://${DOMAIN}';
-writeFileSync(file, JSON.stringify(business, null, 2) + '\n');
-" "${APP_DIR}/Frontend/config/business.json"
-
 FRONTEND="${APP_DIR}/Frontend"
 LIVE_OUT="${FRONTEND}/out"
 PREVIOUS_OUT="${FRONTEND}/out.previous"
@@ -250,6 +232,10 @@ restore_previous_build() {
     mv "${PREVIOUS_OUT}" "${LIVE_OUT}"
   fi
 }
+
+log "Shop data lives in Backend/data/rahzar.db (not in git). Restoring JSON from SQLite before build..."
+mkdir -p "${APP_DIR}/Backend/data"
+ORDER_API_URL="https://${DOMAIN}" "${NODE_BIN}" ${SQLITE_FLAG} "${APP_DIR}/Backend/scripts/export-runtime-from-db.js"
 
 if [[ "${SKIP_BUILD:-}" == "1" ]]; then
   if [[ ! -f "${LIVE_OUT}/index.html" ]]; then

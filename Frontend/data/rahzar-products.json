@@ -10,7 +10,7 @@
   },
   "inventoryPlan": {
     "sourceBottleVolumeMl": 100,
-      "decantsPerProduct": {
+    "decantsPerProduct": {
       "5ml": 3,
       "10ml": 3,
       "15ml": 3,
@@ -20,89 +20,17 @@
   },
   "products": [
     {
-      "id": "lattafa-yara",
-      "name": "Yara",
-      "brand": "Lattafa",
-      "category": "women",
-      "audience": "Women",
-      "description": null,
-      "fragranceNotes": null,
-      "sizes": [
-        {
-          "ml": 5,
-          "pricePKR": 0,
-          "stock": 3
-        },
-        {
-          "ml": 10,
-          "pricePKR": 0,
-          "stock": 3
-        },
-        {
-          "ml": 15,
-          "pricePKR": 0,
-          "stock": 3
-        },
-        {
-          "ml": 100,
-          "pricePKR": 0,
-          "stock": 1
-        }
-      ],
-      "totalStock": 9,
-      "bottleVolumeMl": 100,
-      "authenticity": "Decanted from sealed original branded perfume",
-      "currency": "PKR",
-      "isActive": true
-    },
-    {
-      "id": "lattafa-the-kingdom",
-      "name": "The Kingdom",
-      "brand": "Lattafa",
-      "category": "women",
-      "audience": "Women",
-      "description": null,
-      "fragranceNotes": null,
-      "sizes": [
-        {
-          "ml": 5,
-          "pricePKR": 0,
-          "stock": 3
-        },
-        {
-          "ml": 10,
-          "pricePKR": 0,
-          "stock": 3
-        },
-        {
-          "ml": 15,
-          "pricePKR": 0,
-          "stock": 3
-        },
-        {
-          "ml": 100,
-          "pricePKR": 0,
-          "stock": 1
-        }
-      ],
-      "totalStock": 9,
-      "bottleVolumeMl": 100,
-      "authenticity": "Decanted from sealed original branded perfume",
-      "currency": "PKR",
-      "isActive": true
-    },
-    {
       "id": "afnan-9pm",
       "name": "9PM",
       "brand": "Afnan",
       "category": "men",
       "audience": "Men",
-      "description": null,
+      "description": "Decanted from sealed original branded perfume",
       "fragranceNotes": null,
       "sizes": [
         {
           "ml": 5,
-          "pricePKR": 0,
+          "pricePKR": 5,
           "stock": 3
         },
         {
@@ -118,7 +46,7 @@
         {
           "ml": 100,
           "pricePKR": 0,
-          "stock": 1
+          "stock": 0
         }
       ],
       "totalStock": 9,
@@ -133,28 +61,28 @@
       "brand": "Rasasi",
       "category": "men",
       "audience": "Men",
-      "description": null,
+      "description": "Decanted from sealed original branded perfume",
       "fragranceNotes": null,
       "sizes": [
         {
           "ml": 5,
-          "pricePKR": 0,
+          "pricePKR": 1153,
           "stock": 3
         },
         {
           "ml": 10,
-          "pricePKR": 0,
+          "pricePKR": 1802,
           "stock": 3
         },
         {
           "ml": 15,
-          "pricePKR": 0,
+          "pricePKR": 2451,
           "stock": 3
         },
         {
           "ml": 100,
           "pricePKR": 0,
-          "stock": 1
+          "stock": 0
         }
       ],
       "totalStock": 9,
@@ -169,28 +97,28 @@
       "brand": "Ahmed Al Maghribi",
       "category": "men",
       "audience": "Men",
-      "description": null,
+      "description": "Decanted from sealed original branded perfume",
       "fragranceNotes": null,
       "sizes": [
         {
           "ml": 5,
-          "pricePKR": 0,
+          "pricePKR": 1045,
           "stock": 3
         },
         {
           "ml": 10,
-          "pricePKR": 0,
+          "pricePKR": 1586,
           "stock": 3
         },
         {
           "ml": 15,
-          "pricePKR": 0,
+          "pricePKR": 2126,
           "stock": 3
         },
         {
           "ml": 100,
           "pricePKR": 0,
-          "stock": 1
+          "stock": 0
         }
       ],
       "totalStock": 9,
@@ -205,28 +133,100 @@
       "brand": "Lattafa",
       "category": "unisex",
       "audience": "Unisex",
-      "description": null,
+      "description": "Decanted from sealed original branded perfume",
       "fragranceNotes": null,
       "sizes": [
         {
           "ml": 5,
-          "pricePKR": 0,
+          "pricePKR": 1045,
           "stock": 3
         },
         {
           "ml": 10,
-          "pricePKR": 0,
+          "pricePKR": 1586,
           "stock": 3
         },
         {
           "ml": 15,
-          "pricePKR": 0,
+          "pricePKR": 2126,
           "stock": 3
         },
         {
           "ml": 100,
           "pricePKR": 0,
-          "stock": 1
+          "stock": 0
+        }
+      ],
+      "totalStock": 9,
+      "bottleVolumeMl": 100,
+      "authenticity": "Decanted from sealed original branded perfume",
+      "currency": "PKR",
+      "isActive": true
+    },
+    {
+      "id": "lattafa-the-kingdom",
+      "name": "The Kingdom",
+      "brand": "Lattafa",
+      "category": "women",
+      "audience": "Women",
+      "description": "Decanted from sealed original branded perfume",
+      "fragranceNotes": null,
+      "sizes": [
+        {
+          "ml": 5,
+          "pricePKR": 1001,
+          "stock": 3
+        },
+        {
+          "ml": 10,
+          "pricePKR": 1499,
+          "stock": 3
+        },
+        {
+          "ml": 15,
+          "pricePKR": 1996,
+          "stock": 3
+        },
+        {
+          "ml": 100,
+          "pricePKR": 0,
+          "stock": 0
+        }
+      ],
+      "totalStock": 9,
+      "bottleVolumeMl": 100,
+      "authenticity": "Decanted from sealed original branded perfume",
+      "currency": "PKR",
+      "isActive": true
+    },
+    {
+      "id": "lattafa-yara",
+      "name": "Yara",
+      "brand": "Lattafa",
+      "category": "women",
+      "audience": "Women",
+      "description": "Decanted from sealed original branded perfume",
+      "fragranceNotes": null,
+      "sizes": [
+        {
+          "ml": 5,
+          "pricePKR": 958,
+          "stock": 3
+        },
+        {
+          "ml": 10,
+          "pricePKR": 1412,
+          "stock": 3
+        },
+        {
+          "ml": 15,
+          "pricePKR": 1867,
+          "stock": 3
+        },
+        {
+          "ml": 100,
+          "pricePKR": 0,
+          "stock": 0
         }
       ],
       "totalStock": 9,

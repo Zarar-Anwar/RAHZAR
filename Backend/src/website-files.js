@@ -2,6 +2,8 @@ import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { db } from "./db.js";
+
+const SHOP_SETTINGS_BUSINESS_KEY = "business";
 import { DECANT_ML, priceKey, stockKey } from "./sizes.js";
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
@@ -141,8 +143,51 @@ export function syncDeliveryInCatalogFiles(charge, freeAbove) {
   }
 }
 
+function ensureBusinessInDb() {
+  const row = db
+    .prepare("SELECT value FROM shop_settings WHERE key = ?")
+    .get(SHOP_SETTINGS_BUSINESS_KEY);
+  if (row) return;
+
+  if (existsSync(businessFile)) {
+    const fromFile = JSON.parse(readFileSync(businessFile, "utf8"));
+    persistBusiness(fromFile);
+    return;
+  }
+
+  persistBusiness({});
+}
+
+export function persistBusiness(business) {
+  db.prepare(
+    `INSERT OR REPLACE INTO shop_settings (key, value) VALUES (?, ?)`,
+  ).run(SHOP_SETTINGS_BUSINESS_KEY, JSON.stringify(business));
+}
+
+/** Write shop settings JSON for the Next.js build (server); SQLite remains source of truth. */
+export function exportBusinessJson(business = readBusiness()) {
+  writeJson(businessFile, business);
+}
+
+/** SQLite → business.json + catalogue JSON files (run after git pull on the server). */
+export function exportRuntimeFromDatabase({ orderApiUrl } = {}) {
+  ensureBusinessInDb();
+  let business = readBusiness();
+  if (orderApiUrl && String(orderApiUrl).trim()) {
+    business = { ...business, orderApiUrl: String(orderApiUrl).trim() };
+    persistBusiness(business);
+  }
+  exportBusinessJson(business);
+  publishCatalogue();
+  return business;
+}
+
 export function readBusiness() {
-  return JSON.parse(readFileSync(businessFile, "utf8"));
+  ensureBusinessInDb();
+  const row = db
+    .prepare("SELECT value FROM shop_settings WHERE key = ?")
+    .get(SHOP_SETTINGS_BUSINESS_KEY);
+  return JSON.parse(row.value);
 }
 
 export function writeBusiness(input) {
@@ -207,6 +252,7 @@ export function writeBusiness(input) {
       iban: String(input.iban ?? current.bank?.iban ?? "").trim(),
     };
   }
-  writeJson(businessFile, current);
+  persistBusiness(current);
+  exportBusinessJson(current);
   return current;
 }

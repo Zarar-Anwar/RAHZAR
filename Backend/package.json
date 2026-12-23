@@ -6,6 +6,7 @@
     "start": "node src/server.js",
     "dev": "node --watch src/server.js",
     "sync-catalog": "node scripts/sync-catalog-from-json.js",
+    "export-runtime": "node scripts/export-runtime-from-db.js",
     "reset-admin": "node scripts/reset-admin-from-env.js"
   },
   "dependencies": {

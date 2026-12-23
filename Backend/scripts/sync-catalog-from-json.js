@@ -2,6 +2,9 @@
  * Copy prices and stock from Frontend/data/rahzar-products.json into SQLite,
  * then write the JSON files back (same as saving every product in admin).
  *
+ * WARNING: On production this OVERWRITES the live SQLite catalogue with whatever
+ * is in git. Prefer admin saves or export-runtime-from-db.js (DB → JSON).
+ *
  *   node scripts/sync-catalog-from-json.js
  */
 import { readFileSync } from "node:fs";
