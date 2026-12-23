@@ -3,12 +3,17 @@
 import { Trash2 } from "lucide-react";
 import Link from "next/link";
 import { useCart } from "@/context/CartProvider";
+import { useCatalog } from "@/context/CatalogProvider";
 import type { ResolvedLine } from "@/lib/cart";
+import { getUseOriginalProductImages } from "@/lib/catalog-store";
+import { productImageFitClass } from "@/lib/product-images";
 import { formatPkr } from "@/lib/pricing";
 
 export function CartItem({ line }: { line: ResolvedLine }) {
+  useCatalog();
   const { setQuantity, removeItem } = useCart();
   const { product, size, quantity, unitPrice, lineTotal } = line;
+  const useOriginal = getUseOriginalProductImages();
 
   return (
     <article className="grid grid-cols-[88px_minmax(0,1fr)] gap-3 border-b border-gold/15 py-6 sm:grid-cols-[120px_minmax(0,1fr)_auto] sm:gap-4">
@@ -16,7 +21,11 @@ export function CartItem({ line }: { line: ResolvedLine }) {
         href={`/product/${product.slug}`}
         className="block overflow-hidden rounded-sm border border-gold/20 bg-soft shadow-sm"
       >
-        <img src={product.image} alt="" className="aspect-[4/5] w-full object-cover" />
+        <img
+          src={product.image}
+          alt=""
+          className={`aspect-[4/5] w-full ${productImageFitClass(useOriginal)}`}
+        />
       </Link>
       <div>
         <p className="text-[11px] uppercase tracking-[0.22em] text-muted">{product.brand}</p>

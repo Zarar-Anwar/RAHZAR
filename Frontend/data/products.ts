@@ -1,5 +1,6 @@
 import catalog from "@/data/rahzar-products.json";
 import type { Category } from "@/config/site";
+import { ORIGINAL_PRODUCT_IMAGES } from "@/lib/product-images";
 import type { Product } from "@/lib/types";
 
 const bottleArt = [
@@ -34,6 +35,8 @@ export const staticProducts: Product[] = catalog.products
       item.authenticity ??
       "Decanted from an original branded perfume.",
     image: bottleArt[index % bottleArt.length],
+    imageTheme: bottleArt[index % bottleArt.length],
+    imageOriginal: ORIGINAL_PRODUCT_IMAGES[item.id],
     featured: true,
     sizes: {
       "5ml": priceFor(item.sizes, 5),

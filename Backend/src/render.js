@@ -38,8 +38,11 @@ function when(value) {
 }
 
 export function page({ title, active, body }) {
-  const link = (href, label, key) =>
-    `<a href="${href}" class="${active === key ? "is-active" : ""}">${label}</a>`;
+  const navItem = (href, label, key, icon = "") =>
+    `<a href="${href}" class="nav-item ${active === key ? "is-active" : ""}">
+      <span class="nav-icon" aria-hidden="true">${icon}</span>
+      <span>${label}</span>
+    </a>`;
 
   return `<!doctype html>
 <html lang="en">
@@ -52,15 +55,57 @@ export function page({ title, active, body }) {
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Outfit:wght@300;400;500&display=swap" rel="stylesheet" />
   <style>
-    :root { color-scheme: dark; }
+    :root { color-scheme: dark; --sidebar: 248px; --gold: #c8a96a; --bg: #080808; --panel: #111; }
     * { box-sizing: border-box; }
-    body { margin: 0; background: #080808; color: #f5f0e6; font-family: Outfit, sans-serif; }
+    body { margin: 0; background: var(--bg); color: #f5f0e6; font-family: Outfit, sans-serif; min-height: 100vh; }
     a { color: inherit; text-decoration: none; }
-    header { display: flex; align-items: center; justify-content: space-between; gap: 24px; border-bottom: 1px solid rgba(200,169,106,.2); padding: 18px 28px; }
-    .mark { font-family: "Cormorant Garamond", serif; letter-spacing: .32em; color: #c8a96a; font-size: 22px; }
-    nav { display: flex; flex-wrap: wrap; gap: 18px; font-size: 12px; letter-spacing: .16em; text-transform: uppercase; color: rgba(245,240,230,.7); }
-    nav a.is-active, nav a:hover { color: #c8a96a; }
-    main { width: min(1280px, calc(100% - 32px)); margin: 0 auto; padding: 32px 0 64px; }
+    .admin-shell { display: flex; min-height: 100vh; }
+    .sidebar {
+      width: var(--sidebar); flex-shrink: 0; background: #0c0c0c;
+      border-right: 1px solid rgba(200,169,106,.18); padding: 22px 16px 20px;
+      display: flex; flex-direction: column; gap: 8px; position: sticky; top: 0; height: 100vh;
+    }
+    .sidebar .mark {
+      font-family: "Cormorant Garamond", serif; letter-spacing: .28em; color: var(--gold);
+      font-size: 20px; padding: 4px 10px 2px; display: block;
+    }
+    .sidebar-label {
+      margin: 0 10px 12px; font-size: 10px; letter-spacing: .22em; text-transform: uppercase;
+      color: rgba(245,240,230,.4);
+    }
+    .sidebar-nav { display: flex; flex-direction: column; gap: 4px; flex: 1; }
+    .nav-item {
+      display: flex; align-items: center; gap: 10px; padding: 11px 12px; border-radius: 8px;
+      font-size: 13px; letter-spacing: .06em; color: rgba(245,240,230,.72);
+      border: 1px solid transparent; transition: background .15s, border-color .15s, color .15s;
+    }
+    .nav-item:hover { background: rgba(200,169,106,.06); color: #f5f0e6; }
+    .nav-item.is-active {
+      background: rgba(200,169,106,.1); border-color: rgba(200,169,106,.28); color: var(--gold);
+    }
+    .nav-icon { width: 18px; text-align: center; opacity: .75; font-size: 14px; }
+    .sidebar-footer { margin-top: auto; padding-top: 12px; border-top: 1px solid rgba(200,169,106,.12); }
+    .sidebar-footer button {
+      width: 100%; background: transparent; color: rgba(245,240,230,.55);
+      border: 1px solid rgba(200,169,106,.2); padding: 10px 12px;
+    }
+    .sidebar-footer button:hover { color: #f5f0e6; border-color: rgba(200,169,106,.4); }
+    .admin-main { flex: 1; min-width: 0; padding: 28px 28px 64px 32px; max-width: 1200px; }
+    .page-head { margin-bottom: 28px; padding-bottom: 18px; border-bottom: 1px solid rgba(200,169,106,.12); }
+    .page-head h1 { margin-top: 8px; }
+    @media (max-width: 900px) {
+      .admin-shell { flex-direction: column; }
+      .sidebar {
+        width: 100%; height: auto; position: relative; flex-direction: row; flex-wrap: wrap;
+        align-items: center; gap: 10px; padding: 14px 16px;
+      }
+      .sidebar-label { display: none; }
+      .sidebar-nav { flex-direction: row; flex-wrap: wrap; flex: 1; }
+      .nav-item { padding: 8px 10px; font-size: 11px; }
+      .sidebar-footer { width: 100%; margin-top: 0; border-top: 0; padding-top: 0; }
+      .sidebar-footer button { width: auto; }
+      .admin-main { padding: 20px 16px 48px; }
+    }
     h1 { font-family: "Cormorant Garamond", serif; font-weight: 500; font-size: 48px; margin: 0; }
     h2 { font-family: "Cormorant Garamond", serif; font-weight: 500; font-size: 32px; margin: 0; }
     .eyebrow { color: #c8a96a; letter-spacing: .28em; text-transform: uppercase; font-size: 11px; }
@@ -98,27 +143,35 @@ export function page({ title, active, body }) {
     .muted { color: rgba(245,240,230,.65); line-height: 1.7; }
     .error { color: #ff8f8f; }
     .login { width: min(420px, calc(100% - 32px)); margin: 12vh auto; }
+    .img-compare { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 12px 0 18px; max-width: 520px; }
+    .img-compare figure { margin: 0; border: 1px solid rgba(200,169,106,.2); background: #080808; }
+    .img-compare img { width: 100%; aspect-ratio: 4/5; object-fit: cover; display: block; }
+    .img-compare figcaption { padding: 8px 10px; font-size: 11px; letter-spacing: .12em; text-transform: uppercase; color: rgba(245,240,230,.5); }
     @media (max-width: 800px) {
-      .grid, .split { grid-template-columns: 1fr; }
-      header { align-items: flex-start; flex-direction: column; }
+      .grid, .split, .img-compare { grid-template-columns: 1fr; }
       h1 { font-size: 38px; }
       table { display: block; overflow-x: auto; }
     }
   </style>
 </head>
 <body>
-  <header>
-    <a class="mark" href="/admin">RAHZAR</a>
-    <nav>
-      ${link("/admin", "Overview", "overview")}
-      ${link("/admin/orders", "Orders", "orders")}
-      ${link("/admin/customers", "Customers", "customers")}
-      ${link("/admin/products", "Catalogue", "products")}
-      ${link("/admin/website", "Website", "website")}
-      <form method="post" action="/admin/logout" style="display:inline"><button type="submit">Sign out</button></form>
-    </nav>
-  </header>
-  <main>${body}</main>
+  <div class="admin-shell">
+    <aside class="sidebar">
+      <a class="mark" href="/admin">RAHZAR</a>
+      <p class="sidebar-label">Back office</p>
+      <nav class="sidebar-nav" aria-label="Admin">
+        ${navItem("/admin", "Overview", "overview", "◆")}
+        ${navItem("/admin/orders", "Orders", "orders", "☰")}
+        ${navItem("/admin/customers", "Customers", "customers", "◎")}
+        ${navItem("/admin/products", "Catalogue", "products", "◇")}
+        ${navItem("/admin/website", "Website & shop", "website", "◈")}
+      </nav>
+      <div class="sidebar-footer">
+        <form method="post" action="/admin/logout"><button type="submit">Sign out</button></form>
+      </div>
+    </aside>
+    <div class="admin-main" role="main">${body}</div>
+  </div>
 </body>
 </html>`;
 }
@@ -586,6 +639,24 @@ export function websitePage(business, saved) {
             business.acceptingOrders ? "checked" : ""
           } />
           Allow customers to place orders (checkout enabled)
+        </label>
+        <h2>Product images</h2>
+        <p class="muted">Boutique SVG art is the default shop look. Turn on original photos to show real bottle images from your uploads (updates live — no rebuild).</p>
+        <div class="img-compare">
+          <figure>
+            <img src="/images/products/sample-01.svg" alt="" />
+            <figcaption>Boutique theme</figcaption>
+          </figure>
+          <figure>
+            <img src="/images/products/original/lattafa-yara.jpg" alt="" style="object-fit:contain;background:#1a1a1a" />
+            <figcaption>Original bottle (example)</figcaption>
+          </figure>
+        </div>
+        <label class="check">
+          <input type="checkbox" name="useOriginalProductImages" value="1" ${
+            business.useOriginalProductImages ? "checked" : ""
+          } />
+          Show original bottle photos on the shop (instead of theme artwork)
         </label>
         <h2>Contact</h2>
         ${field("whatsappNumber", "WhatsApp number", business.whatsappNumber)}

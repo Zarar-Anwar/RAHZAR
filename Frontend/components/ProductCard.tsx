@@ -3,12 +3,16 @@
 import Link from "next/link";
 import { useState } from "react";
 import { useCart } from "@/context/CartProvider";
-import { useLiveProduct } from "@/context/CatalogProvider";
+import { useCatalog, useLiveProduct } from "@/context/CatalogProvider";
+import { getUseOriginalProductImages } from "@/lib/catalog-store";
+import { productImageFitClass } from "@/lib/product-images";
 import { DECANT_SIZES, type DecantSize, type Product } from "@/lib/types";
 import { formatPkr, fromPrice } from "@/lib/pricing";
 
 export function ProductCard({ product: base }: { product: Product }) {
+  useCatalog();
   const product = useLiveProduct(base);
+  const useOriginal = getUseOriginalProductImages();
   const { addItem } = useCart();
   const [size, setSize] = useState<DecantSize | null>(null);
   const [needsSize, setNeedsSize] = useState(false);
@@ -31,7 +35,7 @@ export function ProductCard({ product: base }: { product: Product }) {
         <img
           src={product.image}
           alt={`${product.brand} ${product.name}`}
-          className="aspect-[4/5] w-full object-cover transition duration-700 group-hover:scale-105"
+          className={`aspect-[4/5] w-full transition duration-700 group-hover:scale-105 ${productImageFitClass(useOriginal)}`}
         />
         <span className="pointer-events-none absolute inset-0 bg-gradient-to-t from-gold/10 via-transparent to-transparent opacity-0 transition duration-500 group-hover:opacity-100" />
         <span className="absolute top-3 left-3 rounded-full border border-gold/30 bg-matte/90 px-3 py-1 text-[10px] font-medium uppercase tracking-[0.16em] text-ink/75 backdrop-blur-sm">

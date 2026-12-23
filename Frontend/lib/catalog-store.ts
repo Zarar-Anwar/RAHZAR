@@ -1,5 +1,6 @@
 import { siteConfig } from "@/config/site";
 import { staticProducts } from "@/data/products";
+import { resolveProductImage } from "@/lib/product-images";
 import type { DecantSize, Product } from "@/lib/types";
 
 export type CatalogPatch = {
@@ -19,10 +20,12 @@ export type ShopSettingsPatch = {
   maintenanceNotice?: string;
   acceptingOrders?: boolean;
   freeDeliveryReturningCustomers?: boolean;
+  useOriginalProductImages?: boolean;
 };
 
 let liveAcceptingOrders: boolean | null = null;
 let liveFreeDeliveryReturning: boolean | null = null;
+let liveUseOriginalProductImages: boolean | null = null;
 let shopSettingsLoadedFromApi = false;
 
 const SHOP_SETTINGS_KEY = "rahzar-shop-settings";
@@ -33,6 +36,17 @@ export function getAcceptingOrders() {
 
 export function getFreeDeliveryReturningCustomers() {
   return liveFreeDeliveryReturning ?? siteConfig.freeDeliveryReturningCustomers;
+}
+
+export function getUseOriginalProductImages() {
+  return liveUseOriginalProductImages ?? siteConfig.useOriginalProductImages;
+}
+
+function withDisplayImage(product: Product): Product {
+  return {
+    ...product,
+    image: resolveProductImage(product, getUseOriginalProductImages()),
+  };
 }
 
 export function hasShopSettingsFromApi() {
@@ -107,6 +121,9 @@ function applyShopSettings(shop?: ShopSettingsPatch, { fromSession = false } = {
   if (typeof shop.freeDeliveryReturningCustomers === "boolean") {
     liveFreeDeliveryReturning = shop.freeDeliveryReturningCustomers;
   }
+  if (typeof shop.useOriginalProductImages === "boolean") {
+    liveUseOriginalProductImages = shop.useOriginalProductImages;
+  }
   if (!fromSession) {
     shopSettingsLoadedFromApi = true;
     persistShopSettings({
@@ -115,6 +132,8 @@ function applyShopSettings(shop?: ShopSettingsPatch, { fromSession = false } = {
       acceptingOrders: liveAcceptingOrders ?? siteConfig.acceptingOrders,
       freeDeliveryReturningCustomers:
         liveFreeDeliveryReturning ?? siteConfig.freeDeliveryReturningCustomers,
+      useOriginalProductImages:
+        liveUseOriginalProductImages ?? siteConfig.useOriginalProductImages,
     });
   }
 }
@@ -158,9 +177,11 @@ export function applyCatalogFromApi(
 }
 
 export function getCatalogProducts(): Product[] {
-  return liveProducts ?? staticProducts;
+  const list = liveProducts ?? staticProducts;
+  return list.map(withDisplayImage);
 }
 
 export function getProductFromCatalog(id: string) {
-  return getCatalogProducts().find((product) => product.id === id);
+  const base = (liveProducts ?? staticProducts).find((product) => product.id === id);
+  return base ? withDisplayImage(base) : undefined;
 }

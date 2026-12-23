@@ -116,6 +116,15 @@ export function getFreeDeliveryReturningCustomers() {
   }
 }
 
+export function getUseOriginalProductImages() {
+  try {
+    const business = readBusiness();
+    return business.useOriginalProductImages === true;
+  } catch {
+    return false;
+  }
+}
+
 export function syncDeliveryInCatalogFiles(charge, freeAbove) {
   const roundedCharge = Math.max(0, Math.round(Number(charge) || 0));
   const roundedFreeAbove = Math.max(0, Math.round(Number(freeAbove) || 0));
@@ -182,6 +191,8 @@ export function writeBusiness(input) {
     current.freeDeliveryReturningCustomers =
       input.freeDeliveryReturningCustomers === "1" ||
       input.freeDeliveryReturningCustomers === "on";
+    current.useOriginalProductImages =
+      input.useOriginalProductImages === "1" || input.useOriginalProductImages === "on";
   }
   if (
     input.bankName !== undefined ||

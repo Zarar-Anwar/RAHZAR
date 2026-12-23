@@ -3,12 +3,16 @@
 import Link from "next/link";
 import { useState } from "react";
 import { useCart } from "@/context/CartProvider";
-import { useLiveProduct } from "@/context/CatalogProvider";
+import { useCatalog, useLiveProduct } from "@/context/CatalogProvider";
+import { getUseOriginalProductImages } from "@/lib/catalog-store";
+import { productImageFitClass } from "@/lib/product-images";
 import { formatPkr } from "@/lib/pricing";
 import { DECANT_SIZES, type DecantSize, type Product } from "@/lib/types";
 
 export function ProductDetail({ product: base }: { product: Product }) {
+  useCatalog();
   const product = useLiveProduct(base);
+  const useOriginal = getUseOriginalProductImages();
   const { addItem } = useCart();
   const [size, setSize] = useState<DecantSize | null>(null);
   const [quantity, setQuantity] = useState(1);
@@ -29,7 +33,7 @@ export function ProductDetail({ product: base }: { product: Product }) {
         <img
           src={product.image}
           alt={`${product.brand} ${product.name}`}
-          className="aspect-[4/5] w-full object-cover"
+          className={`aspect-[4/5] w-full ${productImageFitClass(useOriginal)}`}
         />
       </div>
       <div className="surface-panel p-6 sm:p-8">

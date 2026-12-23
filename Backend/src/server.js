@@ -1,4 +1,6 @@
 import express from "express";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
 import { clearCookie, login, logout, readSession, sessionCookie } from "./auth.js";
 import { db } from "./db.js";
 import { parseManualOrderBody } from "./admin-forms.js";
@@ -29,6 +31,13 @@ import {
 } from "./website-files.js";
 
 const app = express();
+const frontendPublic = path.join(
+  path.dirname(fileURLToPath(import.meta.url)),
+  "..",
+  "..",
+  "Frontend",
+  "public",
+);
 const port = Number(process.env.PORT || 4000);
 const host = process.env.HOST || "0.0.0.0";
 const hits = new Map();
@@ -36,6 +45,7 @@ const hits = new Map();
 app.set("trust proxy", 1);
 app.use(express.json({ limit: "40kb" }));
 app.use(express.urlencoded({ extended: false }));
+app.use(express.static(frontendPublic));
 
 app.use("/admin", (_request, response, next) => {
   response.set("Cache-Control", "no-store");

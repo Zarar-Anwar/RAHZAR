@@ -11,7 +11,10 @@ export type Product = {
   name: string;
   category: Category;
   description: string;
+  /** Active display URL (theme at build; may be overridden client-side). */
   image: string;
+  imageTheme?: string;
+  imageOriginal?: string;
   featured: boolean;
   sizes: Record<DecantSize, number>;
 };

@@ -3,26 +3,8 @@ import Link from "next/link";
 import { BrandMarquee } from "@/components/BrandMarquee";
 import { HomeFeatured } from "@/components/HomeFeatured";
 import { HomeJourney } from "@/components/HomeJourney";
+import { HomeCollections } from "@/components/HomeCollections";
 import { HomeProof } from "@/components/HomeProof";
-import { products } from "@/data/products";
-
-const collections = [
-  {
-    title: "Men's Fragrances",
-    href: "/shop?category=Men",
-    image: products.find((product) => product.category === "Men")?.image ?? "/images/products/sample-01.svg",
-  },
-  {
-    title: "Women's Fragrances",
-    href: "/shop?category=Women",
-    image: products.find((product) => product.category === "Women")?.image ?? "/images/products/sample-04.svg",
-  },
-  {
-    title: "Unisex Fragrances",
-    href: "/shop?category=Unisex",
-    image: products.find((product) => product.category === "Unisex")?.image ?? "/images/products/sample-06.svg",
-  },
-] as const;
 
 const reasons = [
   {
@@ -106,30 +88,7 @@ export default function HomePage() {
           Browse by character — warm orientals, soft florals, and easy unisex signatures poured in
           5ml, 10ml, 15ml, and 100ml.
         </p>
-        <div className="mt-10 grid gap-5 md:grid-cols-3">
-          {collections.map((collection) => (
-            <Link
-              key={collection.title}
-              href={collection.href}
-              className="group surface-card relative flex min-h-60 items-end sm:min-h-80"
-            >
-              <img
-                src={collection.image}
-                alt=""
-                className="absolute inset-0 h-full w-full object-cover transition duration-700 group-hover:scale-110"
-              />
-              <span className="absolute inset-0 bg-gradient-to-t from-gold-deep/90 via-ink/20 to-gold/10 opacity-95 transition duration-500 group-hover:opacity-100" />
-              <span className="relative w-full p-6">
-                <span className="font-serif text-3xl text-matte transition duration-300 group-hover:text-gold-light sm:text-4xl">
-                  {collection.title}
-                </span>
-                <span className="mt-2 block text-[11px] tracking-[0.2em] text-matte/80 uppercase">
-                  Explore →
-                </span>
-              </span>
-            </Link>
-          ))}
-        </div>
+        <HomeCollections />
       </section>
 
       <HomeJourney />

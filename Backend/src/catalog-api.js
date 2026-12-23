@@ -3,6 +3,7 @@ import {
   getDeliveryCharge,
   getFreeDeliveryMinSubtotal,
   getFreeDeliveryReturningCustomers,
+  getUseOriginalProductImages,
   readBusiness,
 } from "./website-files.js";
 
@@ -18,6 +19,7 @@ export function buildCatalogPayload(db) {
       maintenanceNotice: String(business.maintenanceNotice || ""),
       acceptingOrders: business.acceptingOrders === true,
       freeDeliveryReturningCustomers: getFreeDeliveryReturningCustomers(),
+      useOriginalProductImages: getUseOriginalProductImages(),
     },
     products: rows.map((row) => ({
       id: row.id,

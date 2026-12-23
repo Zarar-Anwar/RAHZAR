@@ -12,9 +12,11 @@ import { siteConfig } from "@/config/site";
 import {
   applyCatalogFromApi,
   getCatalogProducts,
+  getUseOriginalProductImages,
   subscribeCatalog,
   type CatalogPatch,
 } from "@/lib/catalog-store";
+import { resolveProductImage } from "@/lib/product-images";
 import type { Product } from "@/lib/types";
 
 type CatalogContextValue = {
@@ -44,6 +46,7 @@ async function loadCatalog() {
       maintenanceNotice?: string;
       acceptingOrders?: boolean;
       freeDeliveryReturningCustomers?: boolean;
+      useOriginalProductImages?: boolean;
     };
   };
   applyCatalogFromApi(
@@ -103,5 +106,10 @@ export function useCatalog() {
 
 export function useLiveProduct(base: Product): Product {
   const { products } = useCatalog();
-  return products.find((product) => product.id === base.id) ?? base;
+  return (
+    products.find((product) => product.id === base.id) ?? {
+      ...base,
+      image: resolveProductImage(base, getUseOriginalProductImages()),
+    }
+  );
 }
