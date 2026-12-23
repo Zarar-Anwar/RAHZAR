@@ -107,6 +107,15 @@ export function getFreeDeliveryMinSubtotal() {
   return 5000;
 }
 
+export function getFreeDeliveryReturningCustomers() {
+  try {
+    const business = readBusiness();
+    return business.freeDeliveryReturningCustomers === true;
+  } catch {
+    return false;
+  }
+}
+
 export function syncDeliveryInCatalogFiles(charge, freeAbove) {
   const roundedCharge = Math.max(0, Math.round(Number(charge) || 0));
   const roundedFreeAbove = Math.max(0, Math.round(Number(freeAbove) || 0));
@@ -138,6 +147,11 @@ export function writeBusiness(input) {
       Math.round(Number(input.freeDeliveryMinSubtotal) || 0),
     );
   }
+  if (input._deliveryForm === "1") {
+    current.freeDeliveryReturningCustomers =
+      input.freeDeliveryReturningCustomers === "1" ||
+      input.freeDeliveryReturningCustomers === "on";
+  }
   if (
     (input.deliveryCharge !== undefined && input.deliveryCharge !== "") ||
     (input.freeDeliveryMinSubtotal !== undefined && input.freeDeliveryMinSubtotal !== "")
@@ -165,6 +179,9 @@ export function writeBusiness(input) {
       input.showMaintenanceBanner === "1" || input.showMaintenanceBanner === "on";
     current.acceptingOrders =
       input.acceptingOrders === "1" || input.acceptingOrders === "on";
+    current.freeDeliveryReturningCustomers =
+      input.freeDeliveryReturningCustomers === "1" ||
+      input.freeDeliveryReturningCustomers === "on";
   }
   if (
     input.bankName !== undefined ||

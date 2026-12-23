@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useEffect, useState } from "react";
 import { CartItem } from "@/components/CartItem";
 import { OrderSummary } from "@/components/OrderSummary";
 import { PageIntro } from "@/components/PageIntro";
@@ -8,12 +9,18 @@ import { useCart } from "@/context/CartProvider";
 import { useCatalog } from "@/context/CatalogProvider";
 import { getAcceptingOrders } from "@/lib/catalog-store";
 import { resolveCart } from "@/lib/cart";
+import { getRememberedPhones } from "@/lib/customer-memory";
 
 export function CartScreen() {
   const { items, ready } = useCart();
   useCatalog();
   const { lines, missing, subtotal } = resolveCart(items);
   const acceptingOrders = getAcceptingOrders();
+  const [phones, setPhones] = useState({ mobile: "", whatsapp: "" });
+
+  useEffect(() => {
+    setPhones(getRememberedPhones());
+  }, []);
 
   return (
     <>
@@ -47,6 +54,8 @@ export function CartScreen() {
             </div>
             <OrderSummary
               subtotal={subtotal}
+              mobile={phones.mobile}
+              whatsapp={phones.whatsapp}
               action={
                 acceptingOrders ? (
                   <Link href="/checkout" className="btn-gold w-full">

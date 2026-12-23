@@ -1,4 +1,4 @@
-import { computeDeliveryAmount } from "./delivery-settings.js";
+import { calculateOrderDelivery } from "./order-delivery.js";
 import { db } from "./db.js";
 
 export function makeReference() {
@@ -26,6 +26,7 @@ export function createOrderRecord({
   status = "awaiting_payment",
   deliveryCharge,
   freeDeliveryMinSubtotal = 0,
+  freeDeliveryReturningCustomers = false,
   deliveryOverride,
   adminNote = "",
 }) {
@@ -70,7 +71,15 @@ export function createOrderRecord({
   const delivery =
     deliveryOverride !== undefined && deliveryOverride !== null && deliveryOverride !== ""
       ? Math.max(0, Math.round(Number(deliveryOverride) || 0))
-      : computeDeliveryAmount(subtotal, deliveryCharge, freeDeliveryMinSubtotal);
+      : calculateOrderDelivery({
+          subtotal,
+          mobile,
+          whatsapp,
+          charge: deliveryCharge,
+          freeAbove: freeDeliveryMinSubtotal,
+          freeReturningEnabled: freeDeliveryReturningCustomers,
+          db,
+        }).delivery;
   const total = subtotal + delivery;
   const createdAt = new Date().toISOString();
   const reference = makeReference();

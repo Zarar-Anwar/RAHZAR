@@ -18,6 +18,7 @@ export const siteConfig = {
     typeof business.freeDeliveryMinSubtotal === "number" && business.freeDeliveryMinSubtotal >= 0
       ? Math.round(business.freeDeliveryMinSubtotal)
       : 5000,
+  freeDeliveryReturningCustomers: business.freeDeliveryReturningCustomers === true,
   orderApiUrl: business.orderApiUrl,
   acceptingOrders: business.acceptingOrders === true,
   showMaintenanceBanner: business.showMaintenanceBanner !== false,

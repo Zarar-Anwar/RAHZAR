@@ -5,7 +5,11 @@ import { Logo } from "@/components/Logo";
 import { SocialLinks } from "@/components/SocialLinks";
 import { siteConfig } from "@/config/site";
 import { useCatalog } from "@/context/CatalogProvider";
-import { getDeliveryCharge, getFreeDeliveryMinSubtotal } from "@/lib/catalog-store";
+import {
+  getDeliveryCharge,
+  getFreeDeliveryMinSubtotal,
+  getFreeDeliveryReturningCustomers,
+} from "@/lib/catalog-store";
 import { formatPkr } from "@/lib/pricing";
 import { whatsappHref } from "@/lib/whatsapp";
 
@@ -21,6 +25,7 @@ export function Footer() {
   useCatalog();
   const deliveryFee = getDeliveryCharge();
   const freeAbove = getFreeDeliveryMinSubtotal();
+  const returningOffer = getFreeDeliveryReturningCustomers();
   const whatsapp = siteConfig.whatsappNumber
     ? whatsappHref("Hello RAHZAR, I would like help choosing a fragrance.")
     : "";
@@ -34,7 +39,8 @@ export function Footer() {
           <p className="mt-5 max-w-sm text-sm leading-7 text-ink/70">
             Original Arabian and international fragrances, prepared as refined decants.
             Delivery {formatPkr(deliveryFee)} per order
-            {freeAbove > 0 ? ` · Free at ${formatPkr(freeAbove)} and above` : ""}.
+            {freeAbove > 0 ? ` · Free at ${formatPkr(freeAbove)} and above` : ""}
+            {returningOffer ? " · Free delivery on your next order after your first" : ""}.
           </p>
         </div>
         <div>

@@ -43,6 +43,7 @@ async function loadCatalog() {
       showMaintenanceBanner?: boolean;
       maintenanceNotice?: string;
       acceptingOrders?: boolean;
+      freeDeliveryReturningCustomers?: boolean;
     };
   };
   applyCatalogFromApi(

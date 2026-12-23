@@ -1,6 +1,7 @@
 {
   "deliveryCharge": 300,
   "freeDeliveryMinSubtotal": 5000,
+  "freeDeliveryReturningCustomers": false,
   "orderApiUrl": "http://localhost:4000",
   "acceptingOrders": false,
   "showMaintenanceBanner": true,

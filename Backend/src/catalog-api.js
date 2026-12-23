@@ -2,6 +2,7 @@ import { DECANT_ML, priceKey } from "./sizes.js";
 import {
   getDeliveryCharge,
   getFreeDeliveryMinSubtotal,
+  getFreeDeliveryReturningCustomers,
   readBusiness,
 } from "./website-files.js";
 
@@ -16,6 +17,7 @@ export function buildCatalogPayload(db) {
       showMaintenanceBanner: business.showMaintenanceBanner !== false,
       maintenanceNotice: String(business.maintenanceNotice || ""),
       acceptingOrders: business.acceptingOrders === true,
+      freeDeliveryReturningCustomers: getFreeDeliveryReturningCustomers(),
     },
     products: rows.map((row) => ({
       id: row.id,

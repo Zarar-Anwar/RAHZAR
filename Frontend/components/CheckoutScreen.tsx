@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useState } from "react";
 import { CheckoutForm } from "@/components/CheckoutForm";
 import { OrderSummary } from "@/components/OrderSummary";
 import { PageIntro } from "@/components/PageIntro";
@@ -11,6 +12,7 @@ import { formatPkr } from "@/lib/pricing";
 export function CheckoutScreen() {
   const { items, ready } = useCart();
   const { lines, subtotal } = resolveCart(items);
+  const [phones, setPhones] = useState({ mobile: "", whatsapp: "" });
 
   return (
     <>
@@ -37,7 +39,9 @@ export function CheckoutScreen() {
               <h2 className="title-serif mt-3 text-3xl">Delivery</h2>
               <div className="gold-rule mt-4 max-w-[8rem]" />
               <div className="mt-6">
-                <CheckoutForm />
+                <CheckoutForm
+                  onPhonesChange={(mobile, whatsapp) => setPhones({ mobile, whatsapp })}
+                />
               </div>
             </section>
             <div className="space-y-4">
@@ -57,7 +61,11 @@ export function CheckoutScreen() {
                   </li>
                 ))}
               </ul>
-              <OrderSummary subtotal={subtotal} />
+              <OrderSummary
+                subtotal={subtotal}
+                mobile={phones.mobile}
+                whatsapp={phones.whatsapp}
+              />
             </div>
           </div>
         )}

@@ -457,6 +457,7 @@ export function productsPage(
   deliveryCharge = 300,
   freeDeliveryMinSubtotal = 5000,
   error = "",
+  freeDeliveryReturning = false,
 ) {
   const rows = products
     .filter((product) => product?.id)
@@ -522,7 +523,13 @@ export function productsPage(
         <label>Free delivery from subtotal (PKR) — and above
           <input name="freeDeliveryMinSubtotal" value="${esc(freeDeliveryMinSubtotal)}" inputmode="numeric" required />
         </label>
-        <p class="muted" style="margin:8px 0 12px">At this amount or higher, delivery is free. Shoppers see changes after they refresh.</p>
+        <label class="check">
+          <input type="checkbox" name="freeDeliveryReturningCustomers" value="1" ${
+            freeDeliveryReturning ? "checked" : ""
+          } />
+          Free delivery for returning customers (matched by mobile / WhatsApp from past orders)
+        </label>
+        <p class="muted" style="margin:8px 0 12px">At subtotal or above, delivery is free. Returning rule applies on their next order after the first.</p>
         <button type="submit">Save delivery rules</button>
       </form>
       <p class="muted">Each size shows its price and how many decants are left. Save updates the live shop immediately (no rebuild needed).</p>
@@ -556,6 +563,12 @@ export function websitePage(business, saved) {
           <input name="freeDeliveryMinSubtotal" value="${esc(business.freeDeliveryMinSubtotal ?? 5000)}" inputmode="numeric" required />
         </label>
         <p class="muted">Flat fee per order unless the perfume subtotal reaches this amount or more.</p>
+        <label class="check">
+          <input type="checkbox" name="freeDeliveryReturningCustomers" value="1" ${
+            business.freeDeliveryReturningCustomers ? "checked" : ""
+          } />
+          Free delivery for returning customers (mobile / WhatsApp from past orders)
+        </label>
         <h2>Maintenance banner</h2>
         <label class="check">
           <input type="checkbox" name="showMaintenanceBanner" value="1" ${

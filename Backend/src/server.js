@@ -18,9 +18,11 @@ import {
   websitePage,
 } from "./render.js";
 import { buildCatalogPayload } from "./catalog-api.js";
+import { calculateOrderDelivery } from "./order-delivery.js";
 import {
   getDeliveryCharge,
   getFreeDeliveryMinSubtotal,
+  getFreeDeliveryReturningCustomers,
   publishCatalogue,
   readBusiness,
   writeBusiness,
@@ -98,6 +100,31 @@ app.options("/api/catalog", (_request, response) => {
   response.sendStatus(204);
 });
 
+app.post("/api/delivery-quote", (request, response) => {
+  response.set("Access-Control-Allow-Origin", "*");
+  const body = request.body || {};
+  const subtotal = Math.round(Number(body.subtotal) || 0);
+  const mobile = String(body.mobile || "").trim();
+  const whatsapp = String(body.whatsapp || "").trim();
+  const quote = calculateOrderDelivery({
+    subtotal,
+    mobile,
+    whatsapp,
+    charge: getDeliveryCharge(),
+    freeAbove: getFreeDeliveryMinSubtotal(),
+    freeReturningEnabled: getFreeDeliveryReturningCustomers(),
+    db,
+  });
+  response.json(quote);
+});
+
+app.options("/api/delivery-quote", (_request, response) => {
+  response.set("Access-Control-Allow-Origin", "*");
+  response.set("Access-Control-Allow-Methods", "POST, OPTIONS");
+  response.set("Access-Control-Allow-Headers", "Content-Type");
+  response.sendStatus(204);
+});
+
 app.post("/api/orders", (request, response) => {
   response.set("Access-Control-Allow-Origin", "*");
   if (!allowOrder(request, response)) return;
@@ -133,6 +160,7 @@ app.post("/api/orders", (request, response) => {
     status: "awaiting_payment",
     deliveryCharge: getDeliveryCharge(),
     freeDeliveryMinSubtotal: getFreeDeliveryMinSubtotal(),
+    freeDeliveryReturningCustomers: getFreeDeliveryReturningCustomers(),
   });
   if (saved.error) {
     response.status(400).json({ error: saved.error });
@@ -203,6 +231,7 @@ app.post("/admin/orders/new", requireAdmin, (request, response) => {
     ...parsed,
     deliveryCharge: getDeliveryCharge(),
     freeDeliveryMinSubtotal: getFreeDeliveryMinSubtotal(),
+    freeDeliveryReturningCustomers: getFreeDeliveryReturningCustomers(),
   });
   if (saved.error) {
     const products = db.prepare("SELECT * FROM products WHERE active = 1 ORDER BY name").all();
@@ -299,6 +328,8 @@ app.get("/admin/products", requireAdmin, (request, response) => {
         request.query.saved === "1",
         getDeliveryCharge(),
         getFreeDeliveryMinSubtotal(),
+        "",
+        getFreeDeliveryReturningCustomers(),
       ),
     );
 });
@@ -307,6 +338,8 @@ app.post("/admin/delivery", requireAdmin, (request, response) => {
   writeBusiness({
     deliveryCharge: request.body.deliveryCharge,
     freeDeliveryMinSubtotal: request.body.freeDeliveryMinSubtotal,
+    freeDeliveryReturningCustomers: request.body.freeDeliveryReturningCustomers,
+    _deliveryForm: "1",
   });
   response.redirect("/admin/products?saved=1");
 });
@@ -322,6 +355,7 @@ function renderCatalogueList(response, { saved = false, error = "" } = {}) {
         getDeliveryCharge(),
         getFreeDeliveryMinSubtotal(),
         error,
+        getFreeDeliveryReturningCustomers(),
       ),
     );
 }
@@ -397,6 +431,7 @@ app.post("/admin/products/:id", requireAdmin, (request, response) => {
           getDeliveryCharge(),
           getFreeDeliveryMinSubtotal(),
           parsed.error,
+          getFreeDeliveryReturningCustomers(),
         ),
       );
     return;

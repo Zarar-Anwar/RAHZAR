@@ -18,15 +18,21 @@ export type ShopSettingsPatch = {
   showMaintenanceBanner?: boolean;
   maintenanceNotice?: string;
   acceptingOrders?: boolean;
+  freeDeliveryReturningCustomers?: boolean;
 };
 
 let liveAcceptingOrders: boolean | null = null;
+let liveFreeDeliveryReturning: boolean | null = null;
 let shopSettingsLoadedFromApi = false;
 
 const SHOP_SETTINGS_KEY = "rahzar-shop-settings";
 
 export function getAcceptingOrders() {
   return liveAcceptingOrders ?? siteConfig.acceptingOrders;
+}
+
+export function getFreeDeliveryReturningCustomers() {
+  return liveFreeDeliveryReturning ?? siteConfig.freeDeliveryReturningCustomers;
 }
 
 export function hasShopSettingsFromApi() {
@@ -98,12 +104,17 @@ function applyShopSettings(shop?: ShopSettingsPatch, { fromSession = false } = {
   if (typeof shop.acceptingOrders === "boolean") {
     liveAcceptingOrders = shop.acceptingOrders;
   }
+  if (typeof shop.freeDeliveryReturningCustomers === "boolean") {
+    liveFreeDeliveryReturning = shop.freeDeliveryReturningCustomers;
+  }
   if (!fromSession) {
     shopSettingsLoadedFromApi = true;
     persistShopSettings({
       showMaintenanceBanner: liveShowMaintenanceBanner ?? siteConfig.showMaintenanceBanner,
       maintenanceNotice: liveMaintenanceNotice ?? siteConfig.maintenanceNotice,
       acceptingOrders: liveAcceptingOrders ?? siteConfig.acceptingOrders,
+      freeDeliveryReturningCustomers:
+        liveFreeDeliveryReturning ?? siteConfig.freeDeliveryReturningCustomers,
     });
   }
 }

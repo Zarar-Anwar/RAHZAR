@@ -1,14 +1,15 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { siteConfig } from "@/config/site";
 import { useCart } from "@/context/CartProvider";
 import { useCatalog } from "@/context/CatalogProvider";
 import { getAcceptingOrders } from "@/lib/catalog-store";
 import { resolveCart } from "@/lib/cart";
 import { savePendingOrder } from "@/lib/order";
-import { orderTotals } from "@/lib/pricing";
+import { rememberCustomerPhones, getRememberedPhones } from "@/lib/customer-memory";
+import { fetchDeliveryQuote } from "@/lib/delivery-quote";
 import { digitsOnly } from "@/lib/whatsapp";
 import type { CustomerDetails } from "@/lib/types";
 
@@ -44,7 +45,11 @@ function validate(customer: CustomerDetails): Errors {
   return errors;
 }
 
-export function CheckoutForm() {
+export function CheckoutForm({
+  onPhonesChange,
+}: {
+  onPhonesChange?: (mobile: string, whatsapp: string) => void;
+}) {
   const router = useRouter();
   const { items, clearCart } = useCart();
   useCatalog();
@@ -53,8 +58,26 @@ export function CheckoutForm() {
   const [errors, setErrors] = useState<Errors>({});
   const [submitError, setSubmitError] = useState("");
 
+  useEffect(() => {
+    const remembered = getRememberedPhones();
+    if (remembered.mobile || remembered.whatsapp) {
+      setCustomer((current) => ({
+        ...current,
+        mobile: current.mobile || remembered.mobile,
+        whatsapp: current.whatsapp || remembered.whatsapp,
+      }));
+      onPhonesChange?.(remembered.mobile, remembered.whatsapp);
+    }
+  }, [onPhonesChange]);
+
   function update(field: FieldName, value: string) {
-    setCustomer((current) => ({ ...current, [field]: value }));
+    setCustomer((current) => {
+      const next = { ...current, [field]: value };
+      if (field === "mobile" || field === "whatsapp") {
+        onPhonesChange?.(next.mobile, next.whatsapp);
+      }
+      return next;
+    });
     setErrors((current) => ({ ...current, [field]: undefined }));
   }
 
@@ -73,7 +96,20 @@ export function CheckoutForm() {
       return;
     }
 
-    const totals = orderTotals(subtotal);
+    let delivery = 0;
+    let total = subtotal;
+    try {
+      const quote = await fetchDeliveryQuote(
+        subtotal,
+        customer.mobile,
+        customer.whatsapp,
+      );
+      delivery = quote.delivery;
+      total = subtotal + delivery;
+    } catch {
+      setSubmitError("Could not calculate delivery. Try again in a moment.");
+      return;
+    }
     const customerDetails = {
       ...customer,
       fullName: customer.fullName.trim(),
@@ -99,9 +135,9 @@ export function CheckoutForm() {
         body: JSON.stringify({
           customer: customerDetails,
           items: orderItems,
-          subtotal: totals.subtotal,
-          delivery: totals.delivery,
-          total: totals.total,
+          subtotal,
+          delivery,
+          total,
         }),
       });
       const saved = (await response.json().catch(() => null)) as {
@@ -122,10 +158,11 @@ export function CheckoutForm() {
         status: "awaiting_payment",
         customer: customerDetails,
         items: orderItems,
-        subtotal: saved.subtotal ?? totals.subtotal,
-        delivery: saved.delivery ?? totals.delivery,
-        total: saved.total ?? totals.total,
+        subtotal: saved.subtotal ?? subtotal,
+        delivery: saved.delivery ?? delivery,
+        total: saved.total ?? total,
       });
+      rememberCustomerPhones(customerDetails.mobile, customerDetails.whatsapp);
     } catch {
       setSubmitError("The order could not reach RAHZAR. Check your connection and try again.");
       return;
