@@ -61,10 +61,12 @@ db.exec(`
     price_5 INTEGER NOT NULL,
     price_10 INTEGER NOT NULL,
     price_15 INTEGER NOT NULL,
+    price_100 INTEGER NOT NULL DEFAULT 0,
     stock_2 INTEGER NOT NULL DEFAULT 0,
     stock_5 INTEGER NOT NULL DEFAULT 0,
     stock_10 INTEGER NOT NULL DEFAULT 0,
-    stock_15 INTEGER NOT NULL DEFAULT 0
+    stock_15 INTEGER NOT NULL DEFAULT 0,
+    stock_100 INTEGER NOT NULL DEFAULT 0
   );
   CREATE TABLE IF NOT EXISTS sessions (
     token TEXT PRIMARY KEY,
@@ -83,6 +85,15 @@ db.exec(`
   );
 `);
 
+function ensureProductColumn(name, definition) {
+  const columns = db.prepare("PRAGMA table_info(products)").all();
+  if (columns.some((column) => column.name === name)) return;
+  db.exec(`ALTER TABLE products ADD COLUMN ${name} ${definition}`);
+}
+
+ensureProductColumn("price_100", "INTEGER NOT NULL DEFAULT 0");
+ensureProductColumn("stock_100", "INTEGER NOT NULL DEFAULT 0");
+
 const productCount = db.prepare("SELECT COUNT(*) AS count FROM products").get();
 if (productCount.count === 0) {
   const catalogPath = path.join(root, "..", "Frontend", "data", "rahzar-products.json");
@@ -90,9 +101,9 @@ if (productCount.count === 0) {
   const insert = db.prepare(`
     INSERT INTO products (
       id, brand, name, category, description, active,
-      price_2, price_5, price_10, price_15,
-      stock_2, stock_5, stock_10, stock_15
-    ) VALUES (?, ?, ?, ?, ?, 1, ?, ?, ?, ?, ?, ?, ?, ?)
+      price_2, price_5, price_10, price_15, price_100,
+      stock_2, stock_5, stock_10, stock_15, stock_100
+    ) VALUES (?, ?, ?, ?, ?, 1, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
   `);
   for (const product of catalog.products) {
     const price = (ml) => product.sizes.find((size) => size.ml === ml)?.pricePKR ?? 0;
@@ -107,10 +118,12 @@ if (productCount.count === 0) {
       price(5),
       price(10),
       price(15),
+      price(100),
       stock(2),
       stock(5),
       stock(10),
       stock(15),
+      stock(100),
     );
   }
 }

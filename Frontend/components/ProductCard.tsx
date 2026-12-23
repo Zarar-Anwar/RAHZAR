@@ -52,7 +52,7 @@ export function ProductCard({ product: base }: { product: Product }) {
           <legend className="text-[11px] uppercase tracking-[0.18em] text-ink/55">
             Decant size
           </legend>
-          <div className="mt-2 grid grid-cols-3 gap-2">
+          <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-4">
             {DECANT_SIZES.map((option) => {
               const selected = size === option;
               return (

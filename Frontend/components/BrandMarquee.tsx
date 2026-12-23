@@ -3,7 +3,7 @@ import { siteConfig } from "@/config/site";
 const items = [
   ...siteConfig.brands,
   "Original decants",
-  "5ml · 10ml · 15ml",
+  "5ml · 10ml · 15ml · 100ml",
   "Hand-filled",
   ...siteConfig.brands,
 ];

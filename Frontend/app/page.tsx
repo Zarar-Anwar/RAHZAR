@@ -32,7 +32,7 @@ const reasons = [
   },
   {
     title: "Carefully Prepared Decants",
-    text: "Each bottle is portioned into 5ml, 10ml, and 15ml.",
+    text: "Decants from 5ml to 15ml, plus full 100ml when you want the bottle.",
     icon: Droplets,
   },
   {
@@ -104,7 +104,7 @@ export default function HomePage() {
         <h2 className="title-serif mt-4 text-4xl md:text-5xl">Find your mood</h2>
         <p className="section-intro mt-4">
           Browse by character — warm orientals, soft florals, and easy unisex signatures poured in
-          5ml, 10ml, and 15ml.
+          5ml, 10ml, 15ml, and 100ml.
         </p>
         <div className="mt-10 grid gap-5 md:grid-cols-3">
           {collections.map((collection) => (

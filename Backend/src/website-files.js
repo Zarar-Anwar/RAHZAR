@@ -83,16 +83,39 @@ export function getDeliveryCharge() {
   if (Number.isFinite(fromEnv) && fromEnv >= 0) return Math.round(fromEnv);
   const fromCatalog = deliveryFromCatalogJson();
   if (fromCatalog !== null) return fromCatalog;
-  return 400;
+  return 300;
 }
 
-export function syncDeliveryInCatalogFiles(charge) {
-  const rounded = Math.max(0, Math.round(Number(charge) || 0));
+export function getFreeDeliveryMinSubtotal() {
+  try {
+    const business = readBusiness();
+    const fromBusiness = Number(business.freeDeliveryMinSubtotal);
+    if (Number.isFinite(fromBusiness) && fromBusiness >= 0) return Math.round(fromBusiness);
+  } catch {
+    // ignore
+  }
+  try {
+    const path = catalogFiles[0];
+    if (path) {
+      const catalog = JSON.parse(readFileSync(path, "utf8"));
+      const value = Number(catalog?.delivery?.freeWhenSubtotalAbovePKR);
+      if (Number.isFinite(value) && value >= 0) return Math.round(value);
+    }
+  } catch {
+    // ignore
+  }
+  return 5000;
+}
+
+export function syncDeliveryInCatalogFiles(charge, freeAbove) {
+  const roundedCharge = Math.max(0, Math.round(Number(charge) || 0));
+  const roundedFreeAbove = Math.max(0, Math.round(Number(freeAbove) || 0));
   for (const file of catalogFiles) {
     const catalog = JSON.parse(readFileSync(file, "utf8"));
     catalog.delivery = {
       ...(catalog.delivery || {}),
-      chargePKR: rounded,
+      chargePKR: roundedCharge,
+      freeWhenSubtotalAbovePKR: roundedFreeAbove,
       chargeType: catalog.delivery?.chargeType || "per_order",
       includedInProductPrices: catalog.delivery?.includedInProductPrices ?? false,
     };
@@ -108,7 +131,21 @@ export function writeBusiness(input) {
   const current = readBusiness();
   if (input.deliveryCharge !== undefined && input.deliveryCharge !== "") {
     current.deliveryCharge = Math.max(0, Math.round(Number(input.deliveryCharge) || 0));
-    syncDeliveryInCatalogFiles(current.deliveryCharge);
+  }
+  if (input.freeDeliveryMinSubtotal !== undefined && input.freeDeliveryMinSubtotal !== "") {
+    current.freeDeliveryMinSubtotal = Math.max(
+      0,
+      Math.round(Number(input.freeDeliveryMinSubtotal) || 0),
+    );
+  }
+  if (
+    (input.deliveryCharge !== undefined && input.deliveryCharge !== "") ||
+    (input.freeDeliveryMinSubtotal !== undefined && input.freeDeliveryMinSubtotal !== "")
+  ) {
+    syncDeliveryInCatalogFiles(
+      current.deliveryCharge ?? getDeliveryCharge(),
+      current.freeDeliveryMinSubtotal ?? getFreeDeliveryMinSubtotal(),
+    );
   }
   if (input.whatsappNumber !== undefined) {
     current.whatsappNumber = String(input.whatsappNumber || "").trim();

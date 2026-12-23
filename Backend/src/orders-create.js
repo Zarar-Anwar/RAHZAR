@@ -1,3 +1,4 @@
+import { computeDeliveryAmount } from "./delivery-settings.js";
 import { db } from "./db.js";
 
 export function makeReference() {
@@ -24,6 +25,8 @@ export function createOrderRecord({
   items,
   status = "awaiting_payment",
   deliveryCharge,
+  freeDeliveryMinSubtotal = 0,
+  deliveryOverride,
   adminNote = "",
 }) {
   const name = String(customer.fullName || "").trim();
@@ -64,7 +67,10 @@ export function createOrderRecord({
   }
 
   const subtotal = lines.reduce((sum, line) => sum + line.lineTotal, 0);
-  const delivery = Math.max(0, Math.round(Number(deliveryCharge) || 0));
+  const delivery =
+    deliveryOverride !== undefined && deliveryOverride !== null && deliveryOverride !== ""
+      ? Math.max(0, Math.round(Number(deliveryOverride) || 0))
+      : computeDeliveryAmount(subtotal, deliveryCharge, freeDeliveryMinSubtotal);
   const total = subtotal + delivery;
   const createdAt = new Date().toISOString();
   const reference = makeReference();

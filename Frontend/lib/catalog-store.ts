@@ -9,10 +9,15 @@ export type CatalogPatch = {
 
 let liveProducts: Product[] | null = null;
 let liveDeliveryCharge: number | null = null;
+let liveFreeDeliveryMinSubtotal: number | null = null;
 const listeners = new Set<() => void>();
 
 export function getDeliveryCharge() {
   return liveDeliveryCharge ?? siteConfig.deliveryCharge;
+}
+
+export function getFreeDeliveryMinSubtotal() {
+  return liveFreeDeliveryMinSubtotal ?? siteConfig.freeDeliveryMinSubtotal;
 }
 
 function notify() {
@@ -31,9 +36,17 @@ export function subscribeCatalog(listener: () => void) {
 export function applyCatalogFromApi(
   patches: CatalogPatch[],
   deliveryCharge?: number,
+  freeDeliveryMinSubtotal?: number,
 ) {
   if (typeof deliveryCharge === "number" && Number.isFinite(deliveryCharge) && deliveryCharge >= 0) {
     liveDeliveryCharge = Math.round(deliveryCharge);
+  }
+  if (
+    typeof freeDeliveryMinSubtotal === "number" &&
+    Number.isFinite(freeDeliveryMinSubtotal) &&
+    freeDeliveryMinSubtotal >= 0
+  ) {
+    liveFreeDeliveryMinSubtotal = Math.round(freeDeliveryMinSubtotal);
   }
   const byId = new Map(patches.map((patch) => [patch.id, patch]));
   liveProducts = staticProducts

@@ -13,7 +13,11 @@ export const siteConfig = {
   deliveryCharge:
     typeof business.deliveryCharge === "number" && business.deliveryCharge >= 0
       ? Math.round(business.deliveryCharge)
-      : 400,
+      : 300,
+  freeDeliveryMinSubtotal:
+    typeof business.freeDeliveryMinSubtotal === "number" && business.freeDeliveryMinSubtotal >= 0
+      ? Math.round(business.freeDeliveryMinSubtotal)
+      : 5000,
   orderApiUrl: business.orderApiUrl,
   acceptingOrders: business.acceptingOrders,
   maintenanceNotice: business.maintenanceNotice,

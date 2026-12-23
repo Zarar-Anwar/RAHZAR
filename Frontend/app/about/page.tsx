@@ -22,7 +22,7 @@ const pillars = [
   },
   {
     title: "Accessibility",
-    text: "Sizes from 5ml to 15ml let a signature be discovered before a full bottle is chosen.",
+    text: "Sizes from 5ml to 100ml let you discover a scent before committing to a wardrobe staple.",
   },
   {
     title: "Customer experience",

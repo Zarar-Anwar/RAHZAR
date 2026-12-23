@@ -1,5 +1,6 @@
 {
-  "deliveryCharge": 400,
+  "deliveryCharge": 300,
+  "freeDeliveryMinSubtotal": 5000,
   "orderApiUrl": "http://localhost:4000",
   "acceptingOrders": false,
   "maintenanceNotice": "Website under maintenance. Please do not order.",

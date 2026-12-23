@@ -2,8 +2,8 @@
 
 import { siteConfig } from "@/config/site";
 import { useCatalog } from "@/context/CatalogProvider";
-import { getDeliveryCharge } from "@/lib/catalog-store";
-import { formatPkr, orderTotals } from "@/lib/pricing";
+import { getDeliveryCharge, getFreeDeliveryMinSubtotal } from "@/lib/catalog-store";
+import { deliveryForSubtotal, formatPkr, orderTotals } from "@/lib/pricing";
 import type { ReactNode } from "react";
 
 export function OrderSummary({
@@ -16,6 +16,8 @@ export function OrderSummary({
   useCatalog();
   const totals = orderTotals(subtotal);
   const deliveryFee = getDeliveryCharge();
+  const freeAbove = getFreeDeliveryMinSubtotal();
+  const deliveryApplied = deliveryForSubtotal(subtotal);
 
   return (
     <aside className="surface-panel sticky top-28 p-6 lg:p-7">
@@ -29,7 +31,13 @@ export function OrderSummary({
         </div>
         <div className="flex items-center justify-between gap-4">
           <dt className="text-ink/70">Delivery</dt>
-          <dd>{formatPkr(totals.delivery)}</dd>
+          <dd>
+            {deliveryApplied === 0 ? (
+              <span className="text-gold">Free</span>
+            ) : (
+              formatPkr(totals.delivery)
+            )}
+          </dd>
         </div>
         <div className="flex flex-wrap items-center justify-between gap-3 border-t border-gold/20 pt-4">
           <dt className="text-[11px] uppercase tracking-[0.18em] text-gold">Grand total</dt>
@@ -37,8 +45,14 @@ export function OrderSummary({
         </div>
       </dl>
       <p className="mt-4 text-xs leading-5 text-ink/50">
-        Delivery is {formatPkr(deliveryFee)} for each order. Payment is confirmed
-        manually after your transfer.
+        {freeAbove > 0 ? (
+          <>
+            Delivery {formatPkr(deliveryFee)} per order · Free at {formatPkr(freeAbove)} and above.
+          </>
+        ) : (
+          <>Delivery is {formatPkr(deliveryFee)} for each order.</>
+        )}{" "}
+        Payment is confirmed manually after your transfer.
       </p>
       {action ? <div className="mt-6">{action}</div> : null}
     </aside>

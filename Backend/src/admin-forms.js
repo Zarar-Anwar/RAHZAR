@@ -78,7 +78,7 @@ export function parseManualOrderBody(body) {
     customer,
     items,
     status: String(body.status || "awaiting_payment"),
-    deliveryCharge: Number(body.delivery ?? body.delivery_charge),
+    deliveryOverride: body.delivery ?? body.delivery_charge,
     adminNote: String(body.admin_note || ""),
   };
 }

@@ -35,9 +35,13 @@ function catalogUrl() {
 async function loadCatalog() {
   const response = await fetch(catalogUrl(), { cache: "no-store" });
   if (!response.ok) throw new Error("Catalog request failed");
-  const body = (await response.json()) as { products?: CatalogPatch[]; deliveryCharge?: number };
+  const body = (await response.json()) as {
+    products?: CatalogPatch[];
+    deliveryCharge?: number;
+    freeDeliveryMinSubtotal?: number;
+  };
   if (Array.isArray(body.products)) {
-    applyCatalogFromApi(body.products, body.deliveryCharge);
+    applyCatalogFromApi(body.products, body.deliveryCharge, body.freeDeliveryMinSubtotal);
   }
 }
 

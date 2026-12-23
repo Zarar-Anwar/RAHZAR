@@ -332,7 +332,7 @@ function productOptions(products) {
 }
 
 function orderLineRow(index, products) {
-  const sizes = ["5ml", "10ml", "15ml"]
+  const sizes = ["5ml", "10ml", "15ml", "100ml"]
     .map((size) => `<option value="${size}">${size}</option>`)
     .join("");
   return `<div class="line-row">
@@ -403,13 +403,15 @@ function decantFields(product, { title, action, method = "post" }) {
       </label>
       ${field("description", "Description", product?.description)}
       <h2>Sizes</h2>
-      <div class="grid" style="grid-template-columns:repeat(3,1fr)">
+      <div class="grid" style="grid-template-columns:repeat(4,1fr)">
         ${field("price_5", "5 ml price", product?.price_5 ?? 0)}
         ${field("stock_5", "5 ml stock", product?.stock_5 ?? 0)}
         ${field("price_10", "10 ml price", product?.price_10 ?? 0)}
         ${field("stock_10", "10 ml stock", product?.stock_10 ?? 0)}
         ${field("price_15", "15 ml price", product?.price_15 ?? 0)}
         ${field("stock_15", "15 ml stock", product?.stock_15 ?? 0)}
+        ${field("price_100", "100 ml price", product?.price_100 ?? 0)}
+        ${field("stock_100", "100 ml stock", product?.stock_100 ?? 0)}
       </div>
       <label>Shop
         <select name="active">
@@ -444,12 +446,12 @@ function sizeCell(product, ml) {
   </td>`;
 }
 
-export function productsPage(products, saved, deliveryCharge = 400) {
+export function productsPage(products, saved, deliveryCharge = 300, freeDeliveryMinSubtotal = 5000) {
   const rows = products
     .map(
       (product) => `<tr>
         <td>${esc(product.name)}<br><span class="muted">${esc(product.brand)} · ${esc(product.category)}</span></td>
-        <td colspan="4">
+        <td colspan="5">
           <form method="post" action="/admin/products/${esc(product.id)}">
             <table>
               <thead>
@@ -457,6 +459,7 @@ export function productsPage(products, saved, deliveryCharge = 400) {
                   <th>5 ml</th>
                   <th>10 ml</th>
                   <th>15 ml</th>
+                  <th>100 ml</th>
                   <th></th>
                 </tr>
               </thead>
@@ -465,6 +468,7 @@ export function productsPage(products, saved, deliveryCharge = 400) {
                   ${sizeCell(product, 5)}
                   ${sizeCell(product, 10)}
                   ${sizeCell(product, 15)}
+                  ${sizeCell(product, 100)}
                   <td>
                     <label for="${product.id}-active">Shop</label>
                     <select id="${product.id}-active" name="active">
@@ -488,12 +492,15 @@ export function productsPage(products, saved, deliveryCharge = 400) {
       <p class="eyebrow">Office catalogue</p>
       <h1>Decants</h1>
       <div class="toolbar"><a class="button" href="/admin/products/new">Add decant</a></div>
-      <form class="fields" method="post" action="/admin/delivery" style="max-width:420px;margin:16px 0 20px">
+      <form class="fields" method="post" action="/admin/delivery" style="max-width:480px;margin:16px 0 20px">
         <label>Delivery per order (PKR)
           <input name="deliveryCharge" value="${esc(deliveryCharge)}" inputmode="numeric" required />
         </label>
-        <p class="muted" style="margin:8px 0 12px">Added once to every cart and checkout total. Shoppers see the new fee after they refresh.</p>
-        <button type="submit">Save delivery fee</button>
+        <label>Free delivery from subtotal (PKR) — and above
+          <input name="freeDeliveryMinSubtotal" value="${esc(freeDeliveryMinSubtotal)}" inputmode="numeric" required />
+        </label>
+        <p class="muted" style="margin:8px 0 12px">At this amount or higher, delivery is free. Shoppers see changes after they refresh.</p>
+        <button type="submit">Save delivery rules</button>
       </form>
       <p class="muted">Each size shows its price and how many decants are left. Save updates the live shop immediately (no rebuild needed).</p>
       ${saved ? `<p class="saved">Catalogue saved. Shoppers see new prices after they refresh the site.</p>` : ""}
@@ -519,9 +526,12 @@ export function websitePage(business, saved) {
       <form class="fields" method="post" action="/admin/website">
         <h2>Orders</h2>
         <label>Delivery per order (PKR)
-          <input name="deliveryCharge" value="${esc(business.deliveryCharge ?? 400)}" inputmode="numeric" required />
+          <input name="deliveryCharge" value="${esc(business.deliveryCharge ?? 300)}" inputmode="numeric" required />
         </label>
-        <p class="muted">Flat fee added once per order at checkout (same value as on the Catalogue page).</p>
+        <label>Free delivery from subtotal (PKR) — and above
+          <input name="freeDeliveryMinSubtotal" value="${esc(business.freeDeliveryMinSubtotal ?? 5000)}" inputmode="numeric" required />
+        </label>
+        <p class="muted">Flat fee per order unless the perfume subtotal reaches this amount or more.</p>
         <h2>Contact</h2>
         ${field("whatsappNumber", "WhatsApp number", business.whatsappNumber)}
         <h2>Social links</h2>

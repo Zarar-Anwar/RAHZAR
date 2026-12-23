@@ -19,6 +19,7 @@ import {
 import { buildCatalogPayload } from "./catalog-api.js";
 import {
   getDeliveryCharge,
+  getFreeDeliveryMinSubtotal,
   publishCatalogue,
   readBusiness,
   writeBusiness,
@@ -104,6 +105,7 @@ app.post("/api/orders", (request, response) => {
     })),
     status: "awaiting_payment",
     deliveryCharge: getDeliveryCharge(),
+    freeDeliveryMinSubtotal: getFreeDeliveryMinSubtotal(),
   });
   if (saved.error) {
     response.status(400).json({ error: saved.error });
@@ -170,7 +172,11 @@ app.get("/admin/orders/new", requireAdmin, (request, response) => {
 
 app.post("/admin/orders/new", requireAdmin, (request, response) => {
   const parsed = parseManualOrderBody(request.body);
-  const saved = createOrderRecord(parsed);
+  const saved = createOrderRecord({
+    ...parsed,
+    deliveryCharge: getDeliveryCharge(),
+    freeDeliveryMinSubtotal: getFreeDeliveryMinSubtotal(),
+  });
   if (saved.error) {
     const products = db.prepare("SELECT * FROM products WHERE active = 1 ORDER BY name").all();
     const customers = db.prepare("SELECT id, full_name, mobile FROM customers ORDER BY full_name").all();
@@ -260,11 +266,21 @@ app.get("/admin/products", requireAdmin, (request, response) => {
   const products = db.prepare("SELECT * FROM products ORDER BY name").all();
   response
     .type("html")
-    .send(productsPage(products, request.query.saved === "1", getDeliveryCharge()));
+    .send(
+      productsPage(
+        products,
+        request.query.saved === "1",
+        getDeliveryCharge(),
+        getFreeDeliveryMinSubtotal(),
+      ),
+    );
 });
 
 app.post("/admin/delivery", requireAdmin, (request, response) => {
-  writeBusiness({ deliveryCharge: request.body.deliveryCharge });
+  writeBusiness({
+    deliveryCharge: request.body.deliveryCharge,
+    freeDeliveryMinSubtotal: request.body.freeDeliveryMinSubtotal,
+  });
   response.redirect("/admin/products?saved=1");
 });
 
@@ -281,9 +297,9 @@ app.post("/admin/products/new", requireAdmin, (request, response) => {
   db.prepare(
     `INSERT INTO products (
       id, brand, name, category, description, active,
-      price_2, price_5, price_10, price_15,
-      stock_2, stock_5, stock_10, stock_15
-    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      price_2, price_5, price_10, price_15, price_100,
+      stock_2, stock_5, stock_10, stock_15, stock_100
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
   ).run(
     parsed.id,
     parsed.brand,
@@ -295,10 +311,12 @@ app.post("/admin/products/new", requireAdmin, (request, response) => {
     parsed.price_5,
     parsed.price_10,
     parsed.price_15,
+    parsed.price_100,
     parsed.stock_2,
     parsed.stock_5,
     parsed.stock_10,
     parsed.stock_15,
+    parsed.stock_100,
   );
   publishCatalogue();
   response.redirect("/admin/products?saved=1");
@@ -313,8 +331,8 @@ app.post("/admin/products/:id", requireAdmin, (request, response) => {
   db.prepare(
     `UPDATE products
      SET brand = ?, name = ?, category = ?, description = ?,
-         price_2 = ?, price_5 = ?, price_10 = ?, price_15 = ?,
-         stock_2 = ?, stock_5 = ?, stock_10 = ?, stock_15 = ?, active = ?
+         price_2 = ?, price_5 = ?, price_10 = ?, price_15 = ?, price_100 = ?,
+         stock_2 = ?, stock_5 = ?, stock_10 = ?, stock_15 = ?, stock_100 = ?, active = ?
      WHERE id = ?`,
   ).run(
     parsed.brand,
@@ -325,10 +343,12 @@ app.post("/admin/products/:id", requireAdmin, (request, response) => {
     parsed.price_5,
     parsed.price_10,
     parsed.price_15,
+    parsed.price_100,
     parsed.stock_2,
     parsed.stock_5,
     parsed.stock_10,
     parsed.stock_15,
+    parsed.stock_100,
     parsed.active,
     request.params.id,
   );

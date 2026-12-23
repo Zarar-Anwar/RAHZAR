@@ -1,5 +1,14 @@
-import { getDeliveryCharge } from "@/lib/catalog-store";
+import { getDeliveryCharge, getFreeDeliveryMinSubtotal } from "@/lib/catalog-store";
 import type { DecantSize, Product } from "@/lib/types";
+
+/** Subtotal at or above threshold → free delivery. */
+export function deliveryForSubtotal(subtotal: number) {
+  const charge = getDeliveryCharge();
+  const threshold = getFreeDeliveryMinSubtotal();
+  const sub = Math.round(subtotal);
+  if (threshold > 0 && sub >= threshold) return 0;
+  return charge;
+}
 
 export function formatPkr(amount: number) {
   const rounded = Math.round(amount);
@@ -20,7 +29,7 @@ export function lineTotal(price: number, quantity: number) {
 }
 
 export function orderTotals(subtotal: number) {
-  const delivery = getDeliveryCharge();
+  const delivery = deliveryForSubtotal(subtotal);
   return {
     subtotal,
     delivery,

@@ -9,7 +9,7 @@ const steps = [
   },
   {
     title: "Decant",
-    text: "Choose 5ml, 10ml, or 15ml — the same juice, in a size that feels personal.",
+    text: "Pick a decant size or a full 100ml — the same juice, in a pour that fits you.",
     icon: Truck,
   },
   {

@@ -57,7 +57,7 @@ export function parseStoredCart(raw: string | null): CartItem[] {
       const quantity = item.quantity;
       if (
         typeof item.productId !== "string" ||
-        (size !== "5ml" && size !== "10ml" && size !== "15ml") ||
+        (size !== "5ml" && size !== "10ml" && size !== "15ml" && size !== "100ml") ||
         typeof quantity !== "number" ||
         !Number.isFinite(quantity) ||
         quantity < 1

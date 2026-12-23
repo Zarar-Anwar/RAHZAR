@@ -46,9 +46,11 @@ export function parseProductBody(body, { existingId } = {}) {
     price_5: number(body.price_5),
     price_10: number(body.price_10),
     price_15: number(body.price_15),
+    price_100: number(body.price_100),
     stock_2: 0,
     stock_5: number(body.stock_5),
     stock_10: number(body.stock_10),
     stock_15: number(body.stock_15),
+    stock_100: number(body.stock_100),
   };
 }

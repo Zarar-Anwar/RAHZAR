@@ -16,8 +16,8 @@ const catalog = JSON.parse(readFileSync(catalogPath, "utf8"));
 
 const update = db.prepare(`
   UPDATE products
-  SET price_2 = ?, price_5 = ?, price_10 = ?, price_15 = ?,
-      stock_2 = ?, stock_5 = ?, stock_10 = ?, stock_15 = ?,
+  SET price_2 = ?, price_5 = ?, price_10 = ?, price_15 = ?, price_100 = ?,
+      stock_2 = ?, stock_5 = ?, stock_10 = ?, stock_15 = ?, stock_100 = ?,
       active = ?
   WHERE id = ?
 `);
@@ -30,10 +30,12 @@ for (const product of catalog.products) {
     price(5),
     price(10),
     price(15),
+    price(100),
     stock(2),
     stock(5),
     stock(10),
     stock(15),
+    stock(100),
     product.isActive === false ? 0 : 1,
     product.id,
   );

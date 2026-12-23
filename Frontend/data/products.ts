@@ -39,6 +39,7 @@ export const staticProducts: Product[] = catalog.products
       "5ml": priceFor(item.sizes, 5),
       "10ml": priceFor(item.sizes, 10),
       "15ml": priceFor(item.sizes, 15),
+      "100ml": priceFor(item.sizes, 100),
     },
   }));
 
