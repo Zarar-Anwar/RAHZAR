@@ -23,12 +23,24 @@ export function uniqueProductId(brand, name, preferredId) {
 
 export function parseProductBody(body, { existingId } = {}) {
   const number = (value) => Math.max(0, Math.round(Number(value) || 0));
-  const brand = String(body.brand || "").trim();
-  const name = String(body.name || "").trim();
-  const category = String(body.category || "Unisex").trim();
+  const existing = existingId
+    ? db.prepare("SELECT * FROM products WHERE id = ?").get(existingId)
+    : null;
+  if (existingId && !existing) {
+    return { error: "That decant is no longer in the catalogue." };
+  }
+
+  const brand = String(body.brand || existing?.brand || "").trim();
+  const name = String(body.name || existing?.name || "").trim();
+  const categoryInput = body.category !== undefined ? String(body.category || "").trim() : existing?.category;
+  const category = String(categoryInput || "Unisex").trim();
   const allowed = new Set(["Men", "Women", "Unisex"]);
-  const audience = allowed.has(category) ? category : "Unisex";
-  const description = String(body.description || "Decanted from sealed original branded perfume").trim();
+  const audience = allowed.has(category) ? category : existing?.category || "Unisex";
+  const description = String(
+    body.description !== undefined
+      ? body.description
+      : existing?.description || "Decanted from sealed original branded perfume",
+  ).trim();
   const id = existingId || uniqueProductId(brand, name, body.id);
 
   if (brand.length < 2 || name.length < 2) {

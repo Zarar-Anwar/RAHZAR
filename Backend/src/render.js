@@ -46,6 +46,7 @@ export function page({ title, active, body }) {
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta http-equiv="Cache-Control" content="no-store" />
   <title>${esc(title)} · RAHZAR</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -80,6 +81,8 @@ export function page({ title, active, body }) {
     .saved { color: #c8a96a; }
     textarea { width: 100%; min-height: 90px; }
     button, .button { background: #c8a96a; color: #080808; border: 0; padding: 12px 18px; letter-spacing: .14em; text-transform: uppercase; font-size: 11px; cursor: pointer; display: inline-block; }
+    button.danger { background: transparent; color: #e8a4a4; border: 1px solid rgba(232,164,164,.45); }
+    button.danger:hover { border-color: #e8a4a4; color: #fff; }
     .toolbar { display: flex; flex-wrap: wrap; gap: 10px; margin: 18px 0 8px; }
     .line-grid { display: grid; gap: 10px; margin-top: 12px; }
     .line-row { display: grid; grid-template-columns: 1.4fr .7fr .5fr .6fr 1fr; gap: 8px; align-items: end; }
@@ -448,13 +451,23 @@ function sizeCell(product, ml) {
   </td>`;
 }
 
-export function productsPage(products, saved, deliveryCharge = 300, freeDeliveryMinSubtotal = 5000) {
+export function productsPage(
+  products,
+  saved,
+  deliveryCharge = 300,
+  freeDeliveryMinSubtotal = 5000,
+  error = "",
+) {
   const rows = products
+    .filter((product) => product?.id)
     .map(
       (product) => `<tr>
         <td>${esc(product.name)}<br><span class="muted">${esc(product.brand)} · ${esc(product.category)}</span></td>
         <td colspan="5">
-          <form method="post" action="/admin/products/${esc(product.id)}">
+          <form method="post" action="/admin/catalogue/${encodeURIComponent(product.id)}">
+            <input type="hidden" name="brand" value="${esc(product.brand)}" />
+            <input type="hidden" name="name" value="${esc(product.name)}" />
+            <input type="hidden" name="category" value="${esc(product.category)}" />
             <table>
               <thead>
                 <tr>
@@ -477,11 +490,19 @@ export function productsPage(products, saved, deliveryCharge = 300, freeDelivery
                       <option value="1" ${product.active ? "selected" : ""}>Shown</option>
                       <option value="0" ${product.active ? "" : "selected"}>Hidden</option>
                     </select>
-                    <button type="submit">Save</button>
+                    <button type="submit" name="save_catalogue" value="1">Save prices</button>
                   </td>
                 </tr>
               </tbody>
             </table>
+          </form>
+          <form
+            method="post"
+            action="/admin/catalogue/${encodeURIComponent(product.id)}/delete"
+            style="margin-top:10px"
+            onsubmit="return confirm('Remove this decant from the catalogue? This cannot be undone.');"
+          >
+            <button type="submit" class="danger">Delete decant</button>
           </form>
         </td>
       </tr>`,
@@ -505,6 +526,7 @@ export function productsPage(products, saved, deliveryCharge = 300, freeDelivery
         <button type="submit">Save delivery rules</button>
       </form>
       <p class="muted">Each size shows its price and how many decants are left. Save updates the live shop immediately (no rebuild needed).</p>
+      ${error ? `<p class="error">${esc(error)}</p>` : ""}
       ${saved ? `<p class="saved">Catalogue saved. Shoppers see new prices after they refresh the site.</p>` : ""}
       <table class="catalogue"><tbody>${rows}</tbody></table>
     `,

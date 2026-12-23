@@ -4,9 +4,9 @@ import { useCatalog } from "@/context/CatalogProvider";
 import { getMaintenanceNoticeText, shouldShowMaintenanceBanner } from "@/lib/catalog-store";
 
 export function MaintenanceNotice() {
-  useCatalog();
+  const { ready } = useCatalog();
 
-  if (!shouldShowMaintenanceBanner()) return null;
+  if (!ready || !shouldShowMaintenanceBanner()) return null;
 
   const notice = getMaintenanceNoticeText();
   if (!notice) return null;

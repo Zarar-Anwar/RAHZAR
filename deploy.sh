@@ -1,16 +1,18 @@
 #!/usr/bin/env bash
 # Deploy RAHZAR on an Ubuntu or Debian droplet.
-# From this website folder, on the server:
-#   sudo bash deploy.sh
+# After you push new code, on the server run:
+#   sudo bash /root/RAHZAR/deploy.sh
+#
+# This pulls the latest code, builds the frontend, deletes the old build,
+# restarts the API, and reloads nginx.
 #
 # DNS: point rahzarperfumes.pk and www.rahzarperfumes.pk at this droplet before
-# the certificate step. Re-run this script after you upload new code.
+# the certificate step.
 #
-# DigitalOcean $8 (1 vCPU / 1 GB RAM) is tight: `npm ci` + `next build` can peg CPU and
-# RAM at 99% and look stuck. The script adds swap if missing. For routine updates after
-# the first deploy:
-#   SKIP_APT=1 SKIP_CERTBOT=1 sudo -E bash deploy.sh
-# If the VPS still cannot finish the build, run `npm run build` on your PC, upload
+# For routine updates after the first deploy, this same command is enough.
+# If you need to skip the git pull:
+#   GIT_PULL=0 sudo -E bash deploy.sh
+# If the VPS cannot finish the build, run `npm run build` on your PC, upload
 # Frontend/out to the server, then:
 #   SKIP_BUILD=1 SKIP_APT=1 SKIP_CERTBOT=1 sudo -E bash deploy.sh
 
@@ -41,7 +43,6 @@ if [[ ! -f "${APP_DIR}/Frontend/package.json" || ! -f "${APP_DIR}/Backend/packag
 fi
 
 export DEBIAN_FRONTEND=noninteractive
-# Keep the Node heap small on 1 GB RAM (swap is added below if needed).
 export NODE_OPTIONS="${NODE_OPTIONS:---max-old-space-size=512}"
 export NEXT_TELEMETRY_DISABLED=1
 export UV_THREADPOOL_SIZE=2
@@ -59,6 +60,24 @@ APT_OPTS=(
 log() {
   echo "[deploy $(date +%H:%M:%S)] $*"
 }
+
+# Pull first, then re-run this file so a newer deploy.sh is the one that builds.
+if [[ "${GIT_PULL:-1}" == "1" && "${DEPLOY_PULLED:-}" != "1" && -d "${APP_DIR}/.git" ]]; then
+  log "Pulling latest code..."
+  stashed=0
+  if ! git -C "${APP_DIR}" diff --quiet -- Frontend/config/business.json \
+    || ! git -C "${APP_DIR}" diff --cached --quiet -- Frontend/config/business.json; then
+    git -C "${APP_DIR}" stash push -m "deploy business.json" -- Frontend/config/business.json
+    stashed=1
+  fi
+  git -C "${APP_DIR}" fetch origin
+  git -C "${APP_DIR}" pull --ff-only
+  if [[ "${stashed}" -eq 1 ]]; then
+    git -C "${APP_DIR}" stash pop || true
+  fi
+  export DEPLOY_PULLED=1
+  exec bash "${APP_DIR}/deploy.sh" "$@"
+fi
 
 swap_mib() {
   awk '/SwapTotal:/ { print int($2 / 1024) }' /proc/meminfo
@@ -138,7 +157,7 @@ ensure_system_packages() {
   fi
 
   local missing=()
-  for pkg in nginx certbot python3-certbot-nginx curl ca-certificates openssl; do
+  for pkg in nginx certbot python3-certbot-nginx curl ca-certificates openssl git; do
     need_apt_pkg "$pkg" || missing+=("$pkg")
   done
 
@@ -220,8 +239,20 @@ business.orderApiUrl = 'https://${DOMAIN}';
 writeFileSync(file, JSON.stringify(business, null, 2) + '\n');
 " "${APP_DIR}/Frontend/config/business.json"
 
+FRONTEND="${APP_DIR}/Frontend"
+LIVE_OUT="${FRONTEND}/out"
+PREVIOUS_OUT="${FRONTEND}/out.previous"
+
+restore_previous_build() {
+  if [[ -d "${PREVIOUS_OUT}" ]]; then
+    log "Build failed. Putting the previous frontend back online..."
+    rm -rf "${LIVE_OUT}"
+    mv "${PREVIOUS_OUT}" "${LIVE_OUT}"
+  fi
+}
+
 if [[ "${SKIP_BUILD:-}" == "1" ]]; then
-  if [[ ! -f "${APP_DIR}/Frontend/out/index.html" ]]; then
+  if [[ ! -f "${LIVE_OUT}/index.html" ]]; then
     echo "SKIP_BUILD=1 but Frontend/out/index.html is missing. Build on your PC or unset SKIP_BUILD."
     exit 1
   fi
@@ -229,10 +260,28 @@ if [[ "${SKIP_BUILD:-}" == "1" ]]; then
 else
   free_memory_for_build
   log "Installing frontend dependencies (slow on 1 GB; CPU/RAM near 100% is expected)..."
-  cd "${APP_DIR}/Frontend"
+  cd "${FRONTEND}"
   if [[ -f package-lock.json ]]; then npm ci --prefer-offline --no-audit --no-fund; else npm install; fi
-  log "Building the shop (10–20 minutes on a $8 droplet with swap — not frozen)..."
-  npm run build
+
+  rm -rf "${PREVIOUS_OUT}" "${FRONTEND}/.next"
+  if [[ -d "${LIVE_OUT}" ]]; then
+    log "Setting the current frontend aside..."
+    mv "${LIVE_OUT}" "${PREVIOUS_OUT}"
+  fi
+
+  log "Building the shop (10-20 minutes on a small droplet with swap — not frozen)..."
+  if ! npm run build; then
+    restore_previous_build
+    exit 1
+  fi
+  if [[ ! -f "${LIVE_OUT}/index.html" ]]; then
+    echo "Frontend build finished without Frontend/out/index.html."
+    restore_previous_build
+    exit 1
+  fi
+
+  log "Deleting the old frontend build..."
+  rm -rf "${PREVIOUS_OUT}" "${FRONTEND}/.next"
   resume_web_services
 fi
 

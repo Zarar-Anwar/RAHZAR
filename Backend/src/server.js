@@ -3,6 +3,7 @@ import { clearCookie, login, logout, readSession, sessionCookie } from "./auth.j
 import { db } from "./db.js";
 import { parseManualOrderBody } from "./admin-forms.js";
 import { createOrderRecord, listCustomersMerged } from "./orders-create.js";
+import { saveCatalogueRow } from "./catalogue-save.js";
 import { parseProductBody } from "./products-util.js";
 import {
   customersPage,
@@ -34,12 +35,38 @@ app.set("trust proxy", 1);
 app.use(express.json({ limit: "40kb" }));
 app.use(express.urlencoded({ extended: false }));
 
+app.use("/admin", (_request, response, next) => {
+  response.set("Cache-Control", "no-store");
+  next();
+});
+
 function requireAdmin(request, response, next) {
   if (!readSession(request)) {
     response.redirect("/admin/login");
     return;
   }
   next();
+}
+
+function isCatalogueGridSave(body) {
+  if (!body || typeof body !== "object") return false;
+  if (body.description !== undefined) return false;
+  return (
+    body.price_5 !== undefined ||
+    body.stock_5 !== undefined ||
+    body.price_10 !== undefined ||
+    body.stock_10 !== undefined
+  );
+}
+
+function finishCatalogueSave(response, productId, body) {
+  const saved = saveCatalogueRow(productId, body);
+  if (saved.error) {
+    renderCatalogueList(response, { error: saved.error });
+    return;
+  }
+  publishCatalogue();
+  response.redirect("/admin/products?saved=1");
 }
 
 function allowOrder(request, response) {
@@ -284,6 +311,35 @@ app.post("/admin/delivery", requireAdmin, (request, response) => {
   response.redirect("/admin/products?saved=1");
 });
 
+function renderCatalogueList(response, { saved = false, error = "" } = {}) {
+  const products = db.prepare("SELECT * FROM products ORDER BY name").all();
+  response
+    .type("html")
+    .send(
+      productsPage(
+        products,
+        saved,
+        getDeliveryCharge(),
+        getFreeDeliveryMinSubtotal(),
+        error,
+      ),
+    );
+}
+
+app.post("/admin/catalogue/:id", requireAdmin, (request, response) => {
+  finishCatalogueSave(response, request.params.id, request.body);
+});
+
+app.post("/admin/catalogue/:id/delete", requireAdmin, (request, response) => {
+  const id = String(request.params.id || "").trim();
+  const row = db.prepare("SELECT id FROM products WHERE id = ?").get(id);
+  if (row) {
+    db.prepare("DELETE FROM products WHERE id = ?").run(id);
+    publishCatalogue();
+  }
+  response.redirect("/admin/products?saved=1");
+});
+
 app.get("/admin/products/new", requireAdmin, (_request, response) => {
   response.type("html").send(newProductPage(""));
 });
@@ -323,9 +379,26 @@ app.post("/admin/products/new", requireAdmin, (request, response) => {
 });
 
 app.post("/admin/products/:id", requireAdmin, (request, response) => {
+  if (isCatalogueGridSave(request.body)) {
+    finishCatalogueSave(response, request.params.id, request.body);
+    return;
+  }
+
   const parsed = parseProductBody(request.body, { existingId: request.params.id });
   if (parsed.error) {
-    response.status(400).type("html").send(newProductPage(parsed.error));
+    const products = db.prepare("SELECT * FROM products ORDER BY name").all();
+    response
+      .status(400)
+      .type("html")
+      .send(
+        productsPage(
+          products,
+          false,
+          getDeliveryCharge(),
+          getFreeDeliveryMinSubtotal(),
+          parsed.error,
+        ),
+      );
     return;
   }
   db.prepare(
@@ -352,6 +425,18 @@ app.post("/admin/products/:id", requireAdmin, (request, response) => {
     parsed.active,
     request.params.id,
   );
+  publishCatalogue();
+  response.redirect("/admin/products?saved=1");
+});
+
+app.post("/admin/products/:id/delete", requireAdmin, (request, response) => {
+  const id = String(request.params.id || "").trim();
+  const row = db.prepare("SELECT id FROM products WHERE id = ?").get(id);
+  if (!row) {
+    response.redirect("/admin/products");
+    return;
+  }
+  db.prepare("DELETE FROM products WHERE id = ?").run(id);
   publishCatalogue();
   response.redirect("/admin/products?saved=1");
 });

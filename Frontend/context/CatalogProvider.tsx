@@ -45,14 +45,12 @@ async function loadCatalog() {
       acceptingOrders?: boolean;
     };
   };
-  if (Array.isArray(body.products)) {
-    applyCatalogFromApi(
-      body.products,
-      body.deliveryCharge,
-      body.freeDeliveryMinSubtotal,
-      body.shop,
-    );
-  }
+  applyCatalogFromApi(
+    Array.isArray(body.products) ? body.products : [],
+    body.deliveryCharge,
+    body.freeDeliveryMinSubtotal,
+    body.shop,
+  );
 }
 
 export function CatalogProvider({ children }: { children: ReactNode }) {

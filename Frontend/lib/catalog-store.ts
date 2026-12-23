@@ -21,12 +21,22 @@ export type ShopSettingsPatch = {
 };
 
 let liveAcceptingOrders: boolean | null = null;
+let shopSettingsLoadedFromApi = false;
+
+const SHOP_SETTINGS_KEY = "rahzar-shop-settings";
 
 export function getAcceptingOrders() {
   return liveAcceptingOrders ?? siteConfig.acceptingOrders;
 }
 
+export function hasShopSettingsFromApi() {
+  return shopSettingsLoadedFromApi;
+}
+
 export function shouldShowMaintenanceBanner() {
+  if (typeof window !== "undefined" && !shopSettingsLoadedFromApi && liveShowMaintenanceBanner === null) {
+    return false;
+  }
   const show = liveShowMaintenanceBanner ?? siteConfig.showMaintenanceBanner;
   const text = (liveMaintenanceNotice ?? siteConfig.maintenanceNotice).trim();
   return show && text.length > 0;
@@ -57,7 +67,27 @@ export function subscribeCatalog(listener: () => void) {
   };
 }
 
-function applyShopSettings(shop?: ShopSettingsPatch) {
+function persistShopSettings(shop: ShopSettingsPatch) {
+  if (typeof window === "undefined") return;
+  try {
+    sessionStorage.setItem(SHOP_SETTINGS_KEY, JSON.stringify(shop));
+  } catch {
+    // ignore
+  }
+}
+
+export function hydrateShopSettingsFromSession() {
+  if (typeof window === "undefined") return;
+  try {
+    const raw = sessionStorage.getItem(SHOP_SETTINGS_KEY);
+    if (!raw) return;
+    applyShopSettings(JSON.parse(raw) as ShopSettingsPatch, { fromSession: true });
+  } catch {
+    // ignore
+  }
+}
+
+function applyShopSettings(shop?: ShopSettingsPatch, { fromSession = false } = {}) {
   if (!shop) return;
   if (typeof shop.showMaintenanceBanner === "boolean") {
     liveShowMaintenanceBanner = shop.showMaintenanceBanner;
@@ -68,6 +98,18 @@ function applyShopSettings(shop?: ShopSettingsPatch) {
   if (typeof shop.acceptingOrders === "boolean") {
     liveAcceptingOrders = shop.acceptingOrders;
   }
+  if (!fromSession) {
+    shopSettingsLoadedFromApi = true;
+    persistShopSettings({
+      showMaintenanceBanner: liveShowMaintenanceBanner ?? siteConfig.showMaintenanceBanner,
+      maintenanceNotice: liveMaintenanceNotice ?? siteConfig.maintenanceNotice,
+      acceptingOrders: liveAcceptingOrders ?? siteConfig.acceptingOrders,
+    });
+  }
+}
+
+if (typeof window !== "undefined") {
+  hydrateShopSettingsFromSession();
 }
 
 export function applyCatalogFromApi(
@@ -86,7 +128,11 @@ export function applyCatalogFromApi(
   ) {
     liveFreeDeliveryMinSubtotal = Math.round(freeDeliveryMinSubtotal);
   }
-  applyShopSettings(shop);
+  if (shop) applyShopSettings(shop);
+  if (patches.length === 0) {
+    notify();
+    return;
+  }
   const byId = new Map(patches.map((patch) => [patch.id, patch]));
   liveProducts = staticProducts
     .filter((product) => byId.has(product.id))
