@@ -10,7 +10,31 @@ export type CatalogPatch = {
 let liveProducts: Product[] | null = null;
 let liveDeliveryCharge: number | null = null;
 let liveFreeDeliveryMinSubtotal: number | null = null;
+let liveShowMaintenanceBanner: boolean | null = null;
+let liveMaintenanceNotice: string | null = null;
 const listeners = new Set<() => void>();
+
+export type ShopSettingsPatch = {
+  showMaintenanceBanner?: boolean;
+  maintenanceNotice?: string;
+  acceptingOrders?: boolean;
+};
+
+let liveAcceptingOrders: boolean | null = null;
+
+export function getAcceptingOrders() {
+  return liveAcceptingOrders ?? siteConfig.acceptingOrders;
+}
+
+export function shouldShowMaintenanceBanner() {
+  const show = liveShowMaintenanceBanner ?? siteConfig.showMaintenanceBanner;
+  const text = (liveMaintenanceNotice ?? siteConfig.maintenanceNotice).trim();
+  return show && text.length > 0;
+}
+
+export function getMaintenanceNoticeText() {
+  return (liveMaintenanceNotice ?? siteConfig.maintenanceNotice).trim();
+}
 
 export function getDeliveryCharge() {
   return liveDeliveryCharge ?? siteConfig.deliveryCharge;
@@ -33,10 +57,24 @@ export function subscribeCatalog(listener: () => void) {
   };
 }
 
+function applyShopSettings(shop?: ShopSettingsPatch) {
+  if (!shop) return;
+  if (typeof shop.showMaintenanceBanner === "boolean") {
+    liveShowMaintenanceBanner = shop.showMaintenanceBanner;
+  }
+  if (typeof shop.maintenanceNotice === "string") {
+    liveMaintenanceNotice = shop.maintenanceNotice;
+  }
+  if (typeof shop.acceptingOrders === "boolean") {
+    liveAcceptingOrders = shop.acceptingOrders;
+  }
+}
+
 export function applyCatalogFromApi(
   patches: CatalogPatch[],
   deliveryCharge?: number,
   freeDeliveryMinSubtotal?: number,
+  shop?: ShopSettingsPatch,
 ) {
   if (typeof deliveryCharge === "number" && Number.isFinite(deliveryCharge) && deliveryCharge >= 0) {
     liveDeliveryCharge = Math.round(deliveryCharge);
@@ -48,6 +86,7 @@ export function applyCatalogFromApi(
   ) {
     liveFreeDeliveryMinSubtotal = Math.round(freeDeliveryMinSubtotal);
   }
+  applyShopSettings(shop);
   const byId = new Map(patches.map((patch) => [patch.id, patch]));
   liveProducts = staticProducts
     .filter((product) => byId.has(product.id))

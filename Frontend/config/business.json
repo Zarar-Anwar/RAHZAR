@@ -3,6 +3,7 @@
   "freeDeliveryMinSubtotal": 5000,
   "orderApiUrl": "http://localhost:4000",
   "acceptingOrders": false,
+  "showMaintenanceBanner": true,
   "maintenanceNotice": "Website under maintenance. Please do not order.",
   "whatsappNumber": "+923447987464",
   "instagram": "https://www.instagram.com/0fficialrahzar/",

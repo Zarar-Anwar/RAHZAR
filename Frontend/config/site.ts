@@ -19,8 +19,9 @@ export const siteConfig = {
       ? Math.round(business.freeDeliveryMinSubtotal)
       : 5000,
   orderApiUrl: business.orderApiUrl,
-  acceptingOrders: business.acceptingOrders,
-  maintenanceNotice: business.maintenanceNotice,
+  acceptingOrders: business.acceptingOrders === true,
+  showMaintenanceBanner: business.showMaintenanceBanner !== false,
+  maintenanceNotice: String(business.maintenanceNotice ?? ""),
   /** Digits only, with country code, without a plus sign. Example: 923001234567 */
   whatsappNumber: business.whatsappNumber,
   bank: business.bank,

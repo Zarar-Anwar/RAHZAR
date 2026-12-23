@@ -1,7 +1,14 @@
-import { siteConfig } from "@/config/site";
+"use client";
+
+import { useCatalog } from "@/context/CatalogProvider";
+import { getMaintenanceNoticeText, shouldShowMaintenanceBanner } from "@/lib/catalog-store";
 
 export function MaintenanceNotice() {
-  const notice = siteConfig.maintenanceNotice.trim();
+  useCatalog();
+
+  if (!shouldShowMaintenanceBanner()) return null;
+
+  const notice = getMaintenanceNoticeText();
   if (!notice) return null;
 
   return (

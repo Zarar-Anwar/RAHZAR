@@ -159,6 +159,13 @@ export function writeBusiness(input) {
   if (input.tiktok !== undefined) {
     current.tiktok = String(input.tiktok || "").trim();
   }
+  if (input.maintenanceNotice !== undefined) {
+    current.maintenanceNotice = String(input.maintenanceNotice ?? "").trim();
+    current.showMaintenanceBanner =
+      input.showMaintenanceBanner === "1" || input.showMaintenanceBanner === "on";
+    current.acceptingOrders =
+      input.acceptingOrders === "1" || input.acceptingOrders === "on";
+  }
   if (
     input.bankName !== undefined ||
     input.accountTitle !== undefined ||

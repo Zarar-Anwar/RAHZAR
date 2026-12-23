@@ -4,6 +4,8 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { siteConfig } from "@/config/site";
 import { useCart } from "@/context/CartProvider";
+import { useCatalog } from "@/context/CatalogProvider";
+import { getAcceptingOrders } from "@/lib/catalog-store";
 import { resolveCart } from "@/lib/cart";
 import { savePendingOrder } from "@/lib/order";
 import { orderTotals } from "@/lib/pricing";
@@ -45,6 +47,8 @@ function validate(customer: CustomerDetails): Errors {
 export function CheckoutForm() {
   const router = useRouter();
   const { items, clearCart } = useCart();
+  useCatalog();
+  const acceptingOrders = getAcceptingOrders();
   const [customer, setCustomer] = useState<CustomerDetails>(emptyCustomer);
   const [errors, setErrors] = useState<Errors>({});
   const [submitError, setSubmitError] = useState("");
@@ -56,7 +60,7 @@ export function CheckoutForm() {
 
   async function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!siteConfig.acceptingOrders) return;
+    if (!getAcceptingOrders()) return;
     const nextErrors = validate(customer);
     setErrors(nextErrors);
     setSubmitError("");
@@ -191,7 +195,7 @@ export function CheckoutForm() {
           className="field resize-y"
         />
       </label>
-      <button type="submit" className="btn-gold w-full" disabled={!siteConfig.acceptingOrders}>
+      <button type="submit" className="btn-gold w-full" disabled={!acceptingOrders}>
         Complete Order
       </button>
       {submitError ? <p className="text-sm text-danger">{submitError}</p> : null}

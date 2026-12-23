@@ -4,6 +4,8 @@ import { Check, Copy } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { siteConfig } from "@/config/site";
+import { useCatalog } from "@/context/CatalogProvider";
+import { getAcceptingOrders } from "@/lib/catalog-store";
 import { formatPkr } from "@/lib/pricing";
 import type { PendingOrder } from "@/lib/types";
 
@@ -16,10 +18,12 @@ const accountRows = [
 
 export function PaymentInstructions({ order }: { order: PendingOrder }) {
   const router = useRouter();
+  useCatalog();
+  const acceptingOrders = getAcceptingOrders();
   const [thanksOpen, setThanksOpen] = useState(false);
 
   function completeOrder() {
-    if (!siteConfig.acceptingOrders || thanksOpen) return;
+    if (!getAcceptingOrders() || thanksOpen) return;
     setThanksOpen(true);
     window.setTimeout(() => {
       router.push("/shop");
@@ -54,7 +58,7 @@ export function PaymentInstructions({ order }: { order: PendingOrder }) {
           type="button"
           onClick={completeOrder}
           className="btn-gold mt-6 w-full"
-          disabled={!siteConfig.acceptingOrders}
+          disabled={!acceptingOrders}
         >
           Complete
         </button>

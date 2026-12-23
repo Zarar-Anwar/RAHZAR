@@ -75,6 +75,8 @@ export function page({ title, active, body }) {
     .fields { display: grid; gap: 14px; margin-top: 22px; }
     .fields label { display: block; margin-bottom: 6px; color: rgba(245,240,230,.6); font-size: 11px; letter-spacing: .14em; text-transform: uppercase; }
     .fields input { width: min(520px, 100%); }
+    .fields label.check { display: flex; align-items: center; gap: 10px; text-transform: none; letter-spacing: 0; font-size: 14px; color: #f5f0e6; }
+    .fields label.check input { width: auto; }
     .saved { color: #c8a96a; }
     textarea { width: 100%; min-height: 90px; }
     button, .button { background: #c8a96a; color: #080808; border: 0; padding: 12px 18px; letter-spacing: .14em; text-transform: uppercase; font-size: 11px; cursor: pointer; display: inline-block; }
@@ -532,6 +534,24 @@ export function websitePage(business, saved) {
           <input name="freeDeliveryMinSubtotal" value="${esc(business.freeDeliveryMinSubtotal ?? 5000)}" inputmode="numeric" required />
         </label>
         <p class="muted">Flat fee per order unless the perfume subtotal reaches this amount or more.</p>
+        <h2>Maintenance banner</h2>
+        <label class="check">
+          <input type="checkbox" name="showMaintenanceBanner" value="1" ${
+            business.showMaintenanceBanner !== false ? "checked" : ""
+          } />
+          Show maintenance message on the public website
+        </label>
+        <label>Maintenance message
+          <textarea name="maintenanceNotice" rows="3">${esc(business.maintenanceNotice || "")}</textarea>
+        </label>
+        <p class="muted">Uncheck to hide the banner without deleting the text. Shoppers see changes after refresh (no rebuild).</p>
+        <h2>Checkout</h2>
+        <label class="check">
+          <input type="checkbox" name="acceptingOrders" value="1" ${
+            business.acceptingOrders ? "checked" : ""
+          } />
+          Allow customers to place orders (checkout enabled)
+        </label>
         <h2>Contact</h2>
         ${field("whatsappNumber", "WhatsApp number", business.whatsappNumber)}
         <h2>Social links</h2>

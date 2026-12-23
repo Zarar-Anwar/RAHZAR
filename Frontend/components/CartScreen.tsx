@@ -4,13 +4,16 @@ import Link from "next/link";
 import { CartItem } from "@/components/CartItem";
 import { OrderSummary } from "@/components/OrderSummary";
 import { PageIntro } from "@/components/PageIntro";
-import { siteConfig } from "@/config/site";
 import { useCart } from "@/context/CartProvider";
+import { useCatalog } from "@/context/CatalogProvider";
+import { getAcceptingOrders } from "@/lib/catalog-store";
 import { resolveCart } from "@/lib/cart";
 
 export function CartScreen() {
   const { items, ready } = useCart();
+  useCatalog();
   const { lines, missing, subtotal } = resolveCart(items);
+  const acceptingOrders = getAcceptingOrders();
 
   return (
     <>
@@ -45,7 +48,7 @@ export function CartScreen() {
             <OrderSummary
               subtotal={subtotal}
               action={
-                siteConfig.acceptingOrders ? (
+                acceptingOrders ? (
                   <Link href="/checkout" className="btn-gold w-full">
                     Proceed to Checkout
                   </Link>

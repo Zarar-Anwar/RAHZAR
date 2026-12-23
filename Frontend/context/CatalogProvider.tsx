@@ -39,9 +39,19 @@ async function loadCatalog() {
     products?: CatalogPatch[];
     deliveryCharge?: number;
     freeDeliveryMinSubtotal?: number;
+    shop?: {
+      showMaintenanceBanner?: boolean;
+      maintenanceNotice?: string;
+      acceptingOrders?: boolean;
+    };
   };
   if (Array.isArray(body.products)) {
-    applyCatalogFromApi(body.products, body.deliveryCharge, body.freeDeliveryMinSubtotal);
+    applyCatalogFromApi(
+      body.products,
+      body.deliveryCharge,
+      body.freeDeliveryMinSubtotal,
+      body.shop,
+    );
   }
 }
 
