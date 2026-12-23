@@ -16,9 +16,23 @@ import {
 import { saveCatalogueRow } from "./catalogue-save.js";
 import { parseProductBody } from "./products-util.js";
 import {
+  createFeedbackInvite,
+  createFeedbackManual,
+  deleteFeedback,
+  deleteInvite,
+  getFeedback,
+  getInviteForPublic,
+  listFeedback,
+  listInvitesForOrder,
+  submitFeedbackViaInvite,
+  updateFeedback,
+} from "./feedback.js";
+import {
   customersPage,
   editCustomerPage,
   editOrderPage,
+  feedbackFormPage,
+  feedbackListPage,
   loginPage,
   newCustomerPage,
   newOrderPage,
@@ -99,6 +113,22 @@ function orderDeskContext() {
   };
 }
 
+function siteOrigin(request) {
+  const host = String(request.get("x-forwarded-host") || request.get("host") || "localhost");
+  const proto = String(request.get("x-forwarded-proto") || request.protocol || "http")
+    .split(",")[0]
+    .trim();
+  return `${proto}://${host}`;
+}
+
+function feedbackPublicUrl(request, token) {
+  return `${siteOrigin(request)}/feedback?t=${encodeURIComponent(token)}`;
+}
+
+function corsPublic(response) {
+  response.set("Access-Control-Allow-Origin", "*");
+}
+
 function allowOrder(request, response) {
   const ip = request.ip || "local";
   const now = Date.now();
@@ -149,6 +179,46 @@ app.post("/api/delivery-quote", (request, response) => {
 app.options("/api/delivery-quote", (_request, response) => {
   response.set("Access-Control-Allow-Origin", "*");
   response.set("Access-Control-Allow-Methods", "POST, OPTIONS");
+  response.set("Access-Control-Allow-Headers", "Content-Type");
+  response.sendStatus(204);
+});
+
+app.get("/api/feedback/invite/:token", (request, response) => {
+  corsPublic(response);
+  const check = getInviteForPublic(request.params.token);
+  if (check.error === "not_found") {
+    response.status(404).json({ valid: false, error: "This review link is not valid." });
+    return;
+  }
+  if (check.error === "used") {
+    response.json({
+      valid: false,
+      used: true,
+      product: { brand: check.invite.brand, name: check.invite.name },
+    });
+    return;
+  }
+  const inv = check.invite;
+  response.json({
+    valid: true,
+    product: { id: inv.product_id, brand: inv.brand, name: inv.name },
+    customerName: inv.customer_name || "",
+  });
+});
+
+app.post("/api/feedback/invite/:token", (request, response) => {
+  corsPublic(response);
+  const result = submitFeedbackViaInvite(request.params.token, request.body || {});
+  if (result.error) {
+    response.status(400).json({ error: result.error });
+    return;
+  }
+  response.json({ ok: true });
+});
+
+app.options("/api/feedback/invite/:token", (_request, response) => {
+  response.set("Access-Control-Allow-Origin", "*");
+  response.set("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
   response.set("Access-Control-Allow-Headers", "Content-Type");
   response.sendStatus(204);
 });
@@ -354,7 +424,21 @@ app.get("/admin/orders/:reference", requireAdmin, (request, response) => {
     return;
   }
   const items = db.prepare("SELECT * FROM order_items WHERE order_id = ?").all(order.id);
-  response.type("html").send(orderPage(order, items));
+  const flashUrl = String(request.query.feedback_link || "");
+  const invites = listInvitesForOrder(order.reference);
+  response.type("html").send(orderPage(order, items, { invites, flashUrl }));
+});
+
+app.post("/admin/orders/:reference/feedback-invite", requireAdmin, (request, response) => {
+  const reference = request.params.reference;
+  const productId = String(request.body.product_id || "").trim();
+  const created = createFeedbackInvite({ productId, orderReference: reference });
+  if (created.error) {
+    response.status(400).type("html").send(`<p>${created.error}</p><p><a href="/admin/orders/${reference}">Back</a></p>`);
+    return;
+  }
+  const url = feedbackPublicUrl(request, created.token);
+  response.redirect(`/admin/orders/${reference}?feedback_link=${encodeURIComponent(url)}`);
 });
 
 app.post("/admin/orders/:reference", requireAdmin, (request, response) => {
@@ -372,6 +456,84 @@ app.post("/admin/orders/:reference", requireAdmin, (request, response) => {
     request.params.reference,
   );
   response.redirect(`/admin/orders/${request.params.reference}`);
+});
+
+app.get("/admin/feedback", requireAdmin, (request, response) => {
+  const productId = String(request.query.product_id || "").trim();
+  const products = db.prepare("SELECT id, brand, name FROM products ORDER BY name").all();
+  const flashUrl = String(request.query.feedback_link || "");
+  response
+    .type("html")
+    .send(
+      feedbackListPage(listFeedback({ productId }), products, {
+        productId,
+        saved: request.query.saved === "1",
+        flashUrl,
+      }),
+    );
+});
+
+app.get("/admin/feedback/new", requireAdmin, (_request, response) => {
+  const products = db.prepare("SELECT id, brand, name FROM products ORDER BY name").all();
+  response.type("html").send(feedbackFormPage({ mode: "new", products, feedback: null, error: "" }));
+});
+
+app.post("/admin/feedback/new", requireAdmin, (request, response) => {
+  const products = db.prepare("SELECT id, brand, name FROM products ORDER BY name").all();
+  const saved = createFeedbackManual(request.body);
+  if (saved.error) {
+    response.status(400).type("html").send(feedbackFormPage({ mode: "new", products, feedback: request.body, error: saved.error }));
+    return;
+  }
+  response.redirect("/admin/feedback?saved=1");
+});
+
+app.post("/admin/feedback/invites", requireAdmin, (request, response) => {
+  const productId = String(request.body.product_id || "").trim();
+  const orderReference = String(request.body.order_reference || "").trim();
+  const created = createFeedbackInvite({ productId, orderReference });
+  if (created.error) {
+    response.status(400).type("html").send(`<p>${created.error}</p><p><a href="/admin/feedback">Back</a></p>`);
+    return;
+  }
+  const url = feedbackPublicUrl(request, created.token);
+  response.redirect(`/admin/feedback?feedback_link=${encodeURIComponent(url)}`);
+});
+
+app.post("/admin/feedback/invites/:token/delete", requireAdmin, (request, response) => {
+  const orderRef = String(request.body.order_reference || "").trim();
+  deleteInvite(request.params.token);
+  if (orderRef) {
+    response.redirect(`/admin/orders/${orderRef}`);
+    return;
+  }
+  response.redirect("/admin/feedback");
+});
+
+app.get("/admin/feedback/:id/edit", requireAdmin, (request, response) => {
+  const feedback = getFeedback(request.params.id);
+  if (!feedback) {
+    response.status(404).type("html").send("<p>Review not found.</p><p><a href=\"/admin/feedback\">Back</a></p>");
+    return;
+  }
+  const products = db.prepare("SELECT id, brand, name FROM products ORDER BY name").all();
+  response.type("html").send(feedbackFormPage({ mode: "edit", feedback, products, error: "" }));
+});
+
+app.post("/admin/feedback/:id/edit", requireAdmin, (request, response) => {
+  const updated = updateFeedback(request.params.id, request.body);
+  if (updated.error) {
+    const feedback = getFeedback(request.params.id);
+    const products = db.prepare("SELECT id, brand, name FROM products ORDER BY name").all();
+    response.status(400).type("html").send(feedbackFormPage({ mode: "edit", feedback, products, error: updated.error }));
+    return;
+  }
+  response.redirect("/admin/feedback?saved=1");
+});
+
+app.post("/admin/feedback/:id/delete", requireAdmin, (request, response) => {
+  deleteFeedback(request.params.id);
+  response.redirect("/admin/feedback");
 });
 
 app.get("/admin/customers", requireAdmin, (_request, response) => {

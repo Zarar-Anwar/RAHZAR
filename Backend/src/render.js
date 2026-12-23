@@ -149,6 +149,8 @@ export function page({ title, active, body }) {
     .img-compare figure { margin: 0; border: 1px solid rgba(200,169,106,.2); background: #080808; }
     .img-compare img { width: 100%; aspect-ratio: 4/5; object-fit: cover; display: block; }
     .img-compare figcaption { padding: 8px 10px; font-size: 11px; letter-spacing: .12em; text-transform: uppercase; color: rgba(245,240,230,.5); }
+    .link-banner { border: 1px solid rgba(200,169,106,.35); background: rgba(200,169,106,.08); padding: 14px 16px; margin: 16px 0; word-break: break-all; font-size: 13px; }
+    .stars { letter-spacing: .2em; color: #c8a96a; }
     @media (max-width: 800px) {
       .grid, .split, .img-compare { grid-template-columns: 1fr; }
       h1 { font-size: 38px; }
@@ -166,6 +168,7 @@ export function page({ title, active, body }) {
         ${navItem("/admin/orders", "Orders", "orders", "☰")}
         ${navItem("/admin/customers", "Customers", "customers", "◎")}
         ${navItem("/admin/products", "Catalogue", "products", "◇")}
+        ${navItem("/admin/feedback", "Feedback", "feedback", "✦")}
         ${navItem("/admin/website", "Website & shop", "website", "◈")}
       </nav>
       <div class="sidebar-footer">
@@ -283,7 +286,59 @@ function orderTable(orders) {
   </table>`;
 }
 
-export function orderPage(order, items) {
+function orderFeedbackBlock(order, items, invites, flashUrl) {
+  const distinct = [];
+  const seen = new Set();
+  for (const item of items) {
+    if (item.product_id === "custom" || seen.has(item.product_id)) continue;
+    seen.add(item.product_id);
+    distinct.push(item);
+  }
+  const generators =
+    distinct.length === 0
+      ? `<p class="muted">No catalogue decants on this order.</p>`
+      : distinct
+          .map(
+            (item) => `<form method="post" action="/admin/orders/${esc(order.reference)}/feedback-invite" class="actions" style="margin:10px 0">
+              <input type="hidden" name="product_id" value="${esc(item.product_id)}" />
+              <button type="submit">Create link · ${esc(item.brand)} ${esc(item.name)}</button>
+            </form>`,
+          )
+          .join("");
+
+  const inviteRows = invites
+    .map((inv) => {
+      const open = !inv.used_at;
+      return `<tr>
+        <td>${esc(inv.product_id)}</td>
+        <td>${open ? "Open" : "Used"}</td>
+        <td>${esc(when(inv.created_at))}</td>
+        <td>${inv.used_at ? esc(when(inv.used_at)) : "—"}</td>
+        <td class="actions">${
+          open
+            ? `<form method="post" action="/admin/feedback/invites/${esc(inv.token)}/delete">
+                <input type="hidden" name="order_reference" value="${esc(order.reference)}" />
+                <button type="submit" class="danger">Revoke</button>
+              </form>`
+            : ""
+        }</td>
+      </tr>`;
+    })
+    .join("");
+
+  return `
+    ${flashUrl ? `<div class="link-banner"><strong>One-time review link</strong> (send to customer):<br>${esc(flashUrl)}</div>` : ""}
+    <h2 style="margin-top:28px">Feedback links</h2>
+    <p class="muted">Each link works once, for one perfume. After they submit a review, the link stops working.</p>
+    ${generators}
+    ${
+      invites.length
+        ? `<table style="margin-top:16px"><thead><tr><th>Product</th><th>Status</th><th>Created</th><th>Used</th><th></th></tr></thead><tbody>${inviteRows}</tbody></table>`
+        : ""
+    }`;
+}
+
+export function orderPage(order, items, feedback = {}) {
   const options = STATUSES.map(
     ([value, label]) =>
       `<option value="${value}" ${value === order.status ? "selected" : ""}>${label}</option>`,
@@ -333,11 +388,131 @@ export function orderPage(order, items) {
             <textarea name="admin_note" placeholder="Internal note">${esc(order.admin_note)}</textarea>
             <button type="submit">Save</button>
           </form>
+          ${orderFeedbackBlock(order, items, feedback.invites || [], feedback.flashUrl || "")}
         </section>
       </div>
     `,
   });
 }
+
+function starLabel(rating) {
+  const n = Math.min(5, Math.max(0, Math.round(Number(rating) || 0)));
+  return `${"★".repeat(n)}${"☆".repeat(5 - n)}`;
+}
+
+function productFilterOptions(products, selected) {
+  return [
+    `<option value="">All decants</option>`,
+    ...products.map(
+      (p) =>
+        `<option value="${esc(p.id)}"${String(p.id) === String(selected) ? " selected" : ""}>${esc(p.brand)} · ${esc(p.name)}</option>`,
+    ),
+  ].join("");
+}
+
+export function feedbackListPage(feedbackRows, products, { productId = "", saved = false, flashUrl = "" } = {}) {
+  const rows =
+    feedbackRows.length === 0
+      ? `<p class="muted">No reviews yet. Create a one-time link from an order, or add a review manually.</p>`
+      : `<table>
+          <thead><tr><th>Decant</th><th>Author</th><th>Rating</th><th>Review</th><th>Order</th><th>When</th><th></th></tr></thead>
+          <tbody>${feedbackRows
+            .map(
+              (row) => `<tr>
+                <td>${esc(row.product_brand || "")} ${esc(row.product_name || row.product_id)}</td>
+                <td>${esc(row.author_name)}</td>
+                <td class="stars" title="${row.rating}/5">${starLabel(row.rating)}</td>
+                <td>${esc(row.body.length > 80 ? `${row.body.slice(0, 80)}…` : row.body)}</td>
+                <td>${row.order_reference ? esc(row.order_reference) : "—"}</td>
+                <td>${esc(when(row.created_at))}</td>
+                <td class="actions">
+                  <a class="button" href="/admin/feedback/${row.id}/edit">Edit</a>
+                  <form method="post" action="/admin/feedback/${row.id}/delete" onsubmit="return confirm('Delete this review?');">
+                    <button type="submit" class="danger">Delete</button>
+                  </form>
+                </td>
+              </tr>`,
+            )
+            .join("")}</tbody>
+        </table>`;
+
+  return page({
+    title: "Feedback",
+    active: "feedback",
+    body: `
+      <p class="eyebrow">Customer voices</p>
+      <h1>Reviews</h1>
+      ${saved ? `<p class="saved">Saved.</p>` : ""}
+      ${flashUrl ? `<div class="link-banner"><strong>One-time review link</strong> — send once, then it expires:<br>${esc(flashUrl)}</div>` : ""}
+      <div class="toolbar actions">
+        <a class="button" href="/admin/feedback/new">Add review manually</a>
+        <a href="/admin/orders">Links tied to an order →</a>
+      </div>
+      <form class="filters" method="post" action="/admin/feedback/invites">
+        <select name="product_id" required>
+          <option value="">Choose decant</option>
+          ${products.map((p) => `<option value="${esc(p.id)}">${esc(p.brand)} · ${esc(p.name)}</option>`).join("")}
+        </select>
+        <button type="submit">Create one-time link</button>
+      </form>
+      <form class="filters" method="get" action="/admin/feedback">
+        <select name="product_id">${productFilterOptions(products, productId)}</select>
+        <button type="submit">Filter</button>
+      </form>
+      ${rows}
+    `,
+  });
+}
+
+export function feedbackFormPage({ mode, feedback, products, error }) {
+  const isEdit = mode === "edit";
+  const productOptions = products
+    .map(
+      (p) =>
+        `<option value="${esc(p.id)}"${pickSelected(p.id, feedback?.product_id)}>${esc(p.brand)} · ${esc(p.name)}</option>`,
+    )
+    .join("");
+  const ratings = [5, 4, 3, 2, 1]
+    .map(
+      (n) =>
+        `<option value="${n}"${pickSelected(n, feedback?.rating ?? 5)}>${n} star${n === 1 ? "" : "s"}</option>`,
+    )
+    .join("");
+
+  return page({
+    title: isEdit ? "Edit review" : "Add review",
+    active: "feedback",
+    body: `
+      <p class="eyebrow">Desk</p>
+      <h1>${isEdit ? "Edit review" : "Add review"}</h1>
+      <p class="muted">Manual entries are for testimonials you type yourself. One-time customer links create reviews automatically.</p>
+      ${error ? `<p class="error">${esc(error)}</p>` : ""}
+      <form class="fields" method="post" action="${isEdit ? `/admin/feedback/${feedback.id}/edit` : "/admin/feedback/new"}">
+        <label>Decant<select name="product_id" required>${productOptions}</select></label>
+        <label>Author name<input name="author_name" value="${esc(feedback?.author_name || "")}" required /></label>
+        <label>Order reference (optional)<input name="order_reference" value="${esc(feedback?.order_reference || "")}" placeholder="RZ-…" /></label>
+        <label>Rating<select name="rating">${ratings}</select></label>
+        <label>Review<textarea name="body" rows="5" required>${esc(feedback?.body || "")}</textarea></label>
+        <label class="check">
+          <input type="checkbox" name="is_public" value="1" ${feedback?.is_public !== 0 ? "checked" : ""} />
+          Show publicly when we display reviews (coming on shop)
+        </label>
+        <div class="actions">
+          <button type="submit">Save review</button>
+          <a href="/admin/feedback">Cancel</a>
+        </div>
+      </form>
+      ${
+        isEdit
+          ? `<form method="post" action="/admin/feedback/${feedback.id}/delete" style="margin-top:28px" onsubmit="return confirm('Delete this review?');">
+              <button type="submit" class="danger">Delete review</button>
+            </form>`
+          : ""
+      }
+    `,
+  });
+}
+
 
 export function customersPage(customers) {
   const rows =

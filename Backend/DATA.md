@@ -6,6 +6,7 @@
 |------|-----------|
 | Perfume prices, stock, active flag | `Backend/data/rahzar.db` → `products` table |
 | Orders, customers | same database |
+| One-time review links + customer reviews | `feedback_invites`, `product_feedback` |
 | Shop settings (delivery, bank, WhatsApp, maintenance, image mode, etc.) | same database → `shop_settings` key `business` |
 
 The database file is listed in `.gitignore`. **Deploy does not delete it.**

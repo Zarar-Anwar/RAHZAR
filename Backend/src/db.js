@@ -88,6 +88,27 @@ db.exec(`
     key TEXT PRIMARY KEY,
     value TEXT NOT NULL
   );
+  CREATE TABLE IF NOT EXISTS feedback_invites (
+    token TEXT PRIMARY KEY,
+    product_id TEXT NOT NULL,
+    order_id INTEGER REFERENCES orders(id) ON DELETE SET NULL,
+    order_reference TEXT,
+    customer_name TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL,
+    used_at TEXT
+  );
+  CREATE TABLE IF NOT EXISTS product_feedback (
+    id INTEGER PRIMARY KEY,
+    invite_token TEXT UNIQUE,
+    product_id TEXT NOT NULL,
+    order_reference TEXT NOT NULL DEFAULT '',
+    author_name TEXT NOT NULL,
+    rating INTEGER NOT NULL,
+    body TEXT NOT NULL,
+    is_public INTEGER NOT NULL DEFAULT 1,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+  );
 `);
 
 function ensureProductColumn(name, definition) {
