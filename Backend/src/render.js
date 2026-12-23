@@ -126,8 +126,10 @@ export function page({ title, active, body }) {
     .saved { color: #c8a96a; }
     textarea { width: 100%; min-height: 90px; }
     button, .button { background: #c8a96a; color: #080808; border: 0; padding: 12px 18px; letter-spacing: .14em; text-transform: uppercase; font-size: 11px; cursor: pointer; display: inline-block; }
-    button.danger { background: transparent; color: #e8a4a4; border: 1px solid rgba(232,164,164,.45); }
-    button.danger:hover { border-color: #e8a4a4; color: #fff; }
+    button.danger, a.button.danger { background: transparent; color: #e8a4a4; border: 1px solid rgba(232,164,164,.45); }
+    button.danger:hover, a.button.danger:hover { border-color: #e8a4a4; color: #fff; }
+    .actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .actions form { margin: 0; }
     .toolbar { display: flex; flex-wrap: wrap; gap: 10px; margin: 18px 0 8px; }
     .line-grid { display: grid; gap: 10px; margin-top: 12px; }
     .line-row { display: grid; grid-template-columns: 1.4fr .7fr .5fr .6fr 1fr; gap: 8px; align-items: end; }
@@ -266,11 +268,17 @@ function orderTable(orders) {
         <td>${money(order.total)}</td>
         <td><span class="pill">${esc(statusLabel(order.status))}</span></td>
         <td>${esc(when(order.created_at))}</td>
+        <td class="actions">
+          <a class="button" href="/admin/orders/${esc(order.reference)}/edit">Edit</a>
+          <form method="post" action="/admin/orders/${esc(order.reference)}/delete" onsubmit="return confirm('Delete this order permanently?');">
+            <button type="submit" class="danger">Delete</button>
+          </form>
+        </td>
       </tr>`,
     )
     .join("");
   return `<table>
-    <thead><tr><th>Order</th><th>Customer</th><th>City</th><th>Total</th><th>Status</th><th>Received</th></tr></thead>
+    <thead><tr><th>Order</th><th>Customer</th><th>City</th><th>Total</th><th>Status</th><th>Received</th><th></th></tr></thead>
     <tbody>${rows}</tbody>
   </table>`;
 }
@@ -294,6 +302,13 @@ export function orderPage(order, items) {
     body: `
       <p class="eyebrow">${esc(when(order.created_at))}</p>
       <h1>${esc(order.reference)}</h1>
+      <div class="toolbar actions">
+        <a class="button" href="/admin/orders/${esc(order.reference)}/edit">Edit order</a>
+        <form method="post" action="/admin/orders/${esc(order.reference)}/delete" onsubmit="return confirm('Delete this order permanently?');">
+          <button type="submit" class="danger">Delete order</button>
+        </form>
+        <a href="/admin/orders">← All orders</a>
+      </div>
       <div class="split">
         <section class="panel">
           <h2>Customer</h2>
@@ -334,13 +349,25 @@ export function customersPage(customers) {
             ${customers
               .map(
                 (customer) => `<tr>
-                  <td><a href="/admin/orders?q=${encodeURIComponent(customer.mobile)}">${esc(customer.full_name)}</a></td>
-                  <td>${esc(customer.mobile)}</td>
+                  <td>${
+                    customer.customer_id
+                      ? `<a href="/admin/customers/${customer.customer_id}/edit">${esc(customer.full_name)}</a>`
+                      : esc(customer.full_name)
+                  }</td>
+                  <td><a href="/admin/orders?q=${encodeURIComponent(customer.mobile)}">${esc(customer.mobile)}</a></td>
                   <td>${esc(customer.whatsapp)}</td>
                   <td>${esc(customer.city)}</td>
                   <td>${customer.orders}</td>
                   <td>${esc(when(customer.last_order))}</td>
-                  <td>${customer.desk && customer.customer_id ? `<a href="/admin/orders/new?customer_id=${customer.customer_id}">New order</a>` : ""}</td>
+                  <td class="actions">
+                    ${customer.customer_id ? `<a class="button" href="/admin/customers/${customer.customer_id}/edit">Edit</a>` : ""}
+                    <a href="/admin/orders?q=${encodeURIComponent(customer.mobile)}">Orders</a>
+                    ${
+                      customer.desk && customer.customer_id
+                        ? `<a href="/admin/orders/new?customer_id=${customer.customer_id}">New order</a>`
+                        : ""
+                    }
+                  </td>
                 </tr>`,
               )
               .join("")}
@@ -379,41 +406,78 @@ export function newCustomerPage(error) {
   });
 }
 
-function productOptions(products) {
-  const items = products
-    .map(
-      (product) =>
-        `<option value="${esc(product.id)}">${esc(product.brand)} · ${esc(product.name)}</option>`,
-    )
-    .join("");
-  return `<option value="">—</option>${items}<option value="custom">Custom line</option>`;
+function pickSelected(value, current) {
+  return String(value) === String(current) ? " selected" : "";
 }
 
-function orderLineRow(index, products) {
+function productOptions(products, selectedId) {
+  const catalog = products
+    .map(
+      (product) =>
+        `<option value="${esc(product.id)}"${pickSelected(product.id, selectedId)}>${esc(product.brand)} · ${esc(product.name)}</option>`,
+    )
+    .join("");
+  const custom = selectedId === "custom" ? " selected" : "";
+  return `<option value=""${pickSelected("", selectedId)}>—</option>${catalog}<option value="custom"${custom}>Custom line</option>`;
+}
+
+function orderLineRow(index, products, line) {
+  const productId = line?.product_id || "";
+  const known = products.some((product) => product.id === productId);
+  const selectValue = productId === "custom" || (productId && !known) ? "custom" : productId;
   const sizes = ["5ml", "10ml", "15ml", "100ml"]
-    .map((size) => `<option value="${size}">${size}</option>`)
+    .map(
+      (size) =>
+        `<option value="${size}"${pickSelected(size, line?.size || "")}>${size}</option>`,
+    )
     .join("");
   return `<div class="line-row">
-    <label>Decant<select name="line_${index}_product">${productOptions(products)}</select></label>
+    <label>Decant<select name="line_${index}_product">${productOptions(products, selectValue)}</select></label>
     <label>Size<select name="line_${index}_size">${sizes}</select></label>
-    <label>Qty<input name="line_${index}_qty" inputmode="numeric" placeholder="0" /></label>
-    <label>Custom PKR<input name="line_${index}_price" inputmode="numeric" placeholder="If custom" /></label>
-    <label>Custom name<input name="line_${index}_name" placeholder="If custom" /><input name="line_${index}_brand" placeholder="Brand" style="margin-top:6px;width:100%" /></label>
+    <label>Qty<input name="line_${index}_qty" inputmode="numeric" placeholder="0" value="${line?.quantity ?? ""}" /></label>
+    <label>Custom PKR<input name="line_${index}_price" inputmode="numeric" placeholder="If custom" value="${line?.unit_price ?? ""}" /></label>
+    <label>Custom name<input name="line_${index}_name" placeholder="If custom" value="${esc(line?.name || "")}" /><input name="line_${index}_brand" placeholder="Brand" style="margin-top:6px;width:100%" value="${esc(line?.brand || "")}" /></label>
   </div>`;
 }
 
-export function newOrderPage(products, customers, deliveryCharge, error) {
+function orderFormFields({ products, customers, deliveryCharge, order, items, customerId }) {
   const statusOptions = STATUSES.map(
-    ([value, label]) => `<option value="${value}">${label}</option>`,
+    ([value, label]) =>
+      `<option value="${value}"${pickSelected(value, order?.status || "awaiting_payment")}>${label}</option>`,
   ).join("");
   const customerOptions = [
-    `<option value="">Type customer below</option>`,
+    `<option value=""${pickSelected("", customerId || "")}>Type customer below</option>`,
     ...customers.map(
       (customer) =>
-        `<option value="${customer.id}">${esc(customer.full_name)} · ${esc(customer.mobile)}</option>`,
+        `<option value="${customer.id}"${pickSelected(customer.id, customerId || "")}>${esc(customer.full_name)} · ${esc(customer.mobile)}</option>`,
     ),
   ].join("");
-  const lines = Array.from({ length: 6 }, (_, index) => orderLineRow(index, products)).join("");
+  const lineSource = items?.length ? items : [];
+  const padded = [...lineSource];
+  while (padded.length < 6) padded.push(null);
+  const lines = padded
+    .slice(0, 6)
+    .map((line, index) => orderLineRow(index, products, line))
+    .join("");
+  return `
+    <h2>Customer</h2>
+    <label>Saved customer<select name="customer_id">${customerOptions}</select></label>
+    <label>Full name<input name="full_name" value="${esc(order?.full_name || "")}" /></label>
+    <label>Mobile<input name="mobile" value="${esc(order?.mobile || "")}" /></label>
+    <label>WhatsApp<input name="whatsapp" value="${esc(order?.whatsapp || "")}" /></label>
+    <label>Address<input name="address" value="${esc(order?.address || "")}" /></label>
+    <label>City<input name="city" value="${esc(order?.city || "")}" /></label>
+    <label>Customer note<textarea name="notes">${esc(order?.notes || "")}</textarea></label>
+    <h2>Decants</h2>
+    <div class="line-grid">${lines}</div>
+    <h2>Desk</h2>
+    <label>Status<select name="status">${statusOptions}</select></label>
+    <label>Delivery (PKR)<input name="delivery" value="${esc(order?.delivery ?? deliveryCharge)}" inputmode="numeric" /></label>
+    <label>Internal note<textarea name="admin_note">${esc(order?.admin_note || "")}</textarea></label>`;
+}
+
+export function newOrderPage(products, customers, deliveryCharge, error, prefill = {}) {
+  const customerId = prefill.customerId || "";
   return page({
     title: "Add order",
     active: "orders",
@@ -423,21 +487,67 @@ export function newOrderPage(products, customers, deliveryCharge, error) {
       <p class="muted">Manual orders from WhatsApp or the counter. Catalogue lines use current admin prices.</p>
       ${error ? `<p class="error">${esc(error)}</p>` : ""}
       <form class="fields" method="post" action="/admin/orders/new">
-        <h2>Customer</h2>
-        <label>Saved customer<select name="customer_id">${customerOptions}</select></label>
-        <label>Full name<input name="full_name" /></label>
-        <label>Mobile<input name="mobile" /></label>
-        <label>WhatsApp<input name="whatsapp" /></label>
-        <label>Address<input name="address" /></label>
-        <label>City<input name="city" /></label>
-        <label>Customer note<textarea name="notes"></textarea></label>
-        <h2>Decants</h2>
-        <div class="line-grid">${lines}</div>
-        <h2>Desk</h2>
-        <label>Status<select name="status">${statusOptions}</select></label>
-        <label>Delivery (PKR)<input name="delivery" value="${esc(deliveryCharge)}" inputmode="numeric" /></label>
-        <label>Internal note<textarea name="admin_note"></textarea></label>
+        ${orderFormFields({
+          products,
+          customers,
+          deliveryCharge,
+          order: prefill.order,
+          items: prefill.items,
+          customerId,
+        })}
         <button type="submit">Create order</button>
+      </form>
+    `,
+  });
+}
+
+export function editOrderPage(order, items, products, customers, deliveryCharge, error) {
+  return page({
+    title: `Edit ${order.reference}`,
+    active: "orders",
+    body: `
+      <p class="eyebrow">Desk</p>
+      <h1>Edit ${esc(order.reference)}</h1>
+      <p class="muted">Change customer details, decant lines, delivery, or status. Totals are recalculated when you save.</p>
+      ${error ? `<p class="error">${esc(error)}</p>` : ""}
+      <form class="fields" method="post" action="/admin/orders/${esc(order.reference)}/edit">
+        ${orderFormFields({ products, customers, deliveryCharge, order, items })}
+        <div class="actions">
+          <button type="submit">Save order</button>
+          <a href="/admin/orders/${esc(order.reference)}">Cancel</a>
+        </div>
+      </form>
+      <form class="fields" method="post" action="/admin/orders/${esc(order.reference)}/delete" style="margin-top:28px" onsubmit="return confirm('Delete this order permanently?');">
+        <button type="submit" class="danger">Delete order</button>
+      </form>
+    `,
+  });
+}
+
+export function editCustomerPage(customer, error) {
+  return page({
+    title: "Edit customer",
+    active: "customers",
+    body: `
+      <p class="eyebrow">Desk</p>
+      <h1>Edit customer</h1>
+      <p class="muted">Saved customers are for quick manual orders. Past website orders keep their snapshot on each order.</p>
+      ${error ? `<p class="error">${esc(error)}</p>` : ""}
+      <form class="fields" method="post" action="/admin/customers/${customer.id}/edit">
+        <label>Full name<input name="full_name" value="${esc(customer.full_name)}" required /></label>
+        <label>Mobile<input name="mobile" value="${esc(customer.mobile)}" required /></label>
+        <label>WhatsApp<input name="whatsapp" value="${esc(customer.whatsapp)}" placeholder="Same as mobile if empty" /></label>
+        <label>Address<input name="address" value="${esc(customer.address || "")}" /></label>
+        <label>City<input name="city" value="${esc(customer.city || "")}" /></label>
+        <label>Notes<textarea name="notes">${esc(customer.notes || "")}</textarea></label>
+        <div class="actions">
+          <button type="submit">Save customer</button>
+          <a href="/admin/customers">Cancel</a>
+          <a class="button" href="/admin/orders/new?customer_id=${customer.id}">New order</a>
+        </div>
+      </form>
+      <form method="post" action="/admin/customers/${customer.id}/delete" style="margin-top:28px" onsubmit="return confirm('Remove this saved customer? Their past orders are not deleted.');">
+        <button type="submit" class="danger">Delete customer</button>
       </form>
     `,
   });

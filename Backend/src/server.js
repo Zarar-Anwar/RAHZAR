@@ -4,11 +4,21 @@ import { fileURLToPath } from "node:url";
 import { clearCookie, login, logout, readSession, sessionCookie } from "./auth.js";
 import { db } from "./db.js";
 import { parseManualOrderBody } from "./admin-forms.js";
-import { createOrderRecord, listCustomersMerged } from "./orders-create.js";
+import {
+  createOrderRecord,
+  deleteCustomerRecord,
+  deleteOrderRecord,
+  getDeskCustomer,
+  listCustomersMerged,
+  updateCustomerRecord,
+  updateOrderRecord,
+} from "./orders-create.js";
 import { saveCatalogueRow } from "./catalogue-save.js";
 import { parseProductBody } from "./products-util.js";
 import {
   customersPage,
+  editCustomerPage,
+  editOrderPage,
   loginPage,
   newCustomerPage,
   newOrderPage,
@@ -79,6 +89,14 @@ function finishCatalogueSave(response, productId, body) {
   }
   publishCatalogue();
   response.redirect("/admin/products?saved=1");
+}
+
+function orderDeskContext() {
+  return {
+    products: db.prepare("SELECT * FROM products WHERE active = 1 ORDER BY name").all(),
+    customers: db.prepare("SELECT id, full_name, mobile FROM customers ORDER BY full_name").all(),
+    deliveryCharge: getDeliveryCharge(),
+  };
 }
 
 function allowOrder(request, response) {
@@ -230,9 +248,26 @@ app.get("/admin", requireAdmin, (_request, response) => {
 });
 
 app.get("/admin/orders/new", requireAdmin, (request, response) => {
-  const products = db.prepare("SELECT * FROM products WHERE active = 1 ORDER BY name").all();
-  const customers = db.prepare("SELECT id, full_name, mobile FROM customers ORDER BY full_name").all();
-  response.type("html").send(newOrderPage(products, customers, getDeliveryCharge(), ""));
+  const { products, customers, deliveryCharge } = orderDeskContext();
+  const customerId = String(request.query.customer_id || "").trim();
+  let prefill = {};
+  if (customerId) {
+    const saved = getDeskCustomer(customerId);
+    if (saved) {
+      prefill = {
+        customerId,
+        order: {
+          full_name: saved.full_name,
+          mobile: saved.mobile,
+          whatsapp: saved.whatsapp,
+          address: saved.address,
+          city: saved.city,
+          notes: saved.notes,
+        },
+      };
+    }
+  }
+  response.type("html").send(newOrderPage(products, customers, deliveryCharge, "", prefill));
 });
 
 app.post("/admin/orders/new", requireAdmin, (request, response) => {
@@ -244,9 +279,8 @@ app.post("/admin/orders/new", requireAdmin, (request, response) => {
     freeDeliveryReturningCustomers: getFreeDeliveryReturningCustomers(),
   });
   if (saved.error) {
-    const products = db.prepare("SELECT * FROM products WHERE active = 1 ORDER BY name").all();
-    const customers = db.prepare("SELECT id, full_name, mobile FROM customers ORDER BY full_name").all();
-    response.status(400).type("html").send(newOrderPage(products, customers, getDeliveryCharge(), saved.error));
+    const ctx = orderDeskContext();
+    response.status(400).type("html").send(newOrderPage(ctx.products, ctx.customers, ctx.deliveryCharge, saved.error));
     return;
   }
   response.redirect(`/admin/orders/${saved.reference}`);
@@ -265,6 +299,52 @@ app.get("/admin/orders", requireAdmin, (request, response) => {
     )
     .all(query, needle, needle, needle, needle, needle, status, status);
   response.type("html").send(ordersPage(orders, query, status));
+});
+
+app.get("/admin/orders/:reference/edit", requireAdmin, (request, response) => {
+  const order = db.prepare("SELECT * FROM orders WHERE reference = ?").get(request.params.reference);
+  if (!order) {
+    response.status(404).type("html").send("<p>That order was not found.</p><p><a href=\"/admin/orders\">Back to orders</a></p>");
+    return;
+  }
+  const items = db.prepare("SELECT * FROM order_items WHERE order_id = ?").all(order.id);
+  const ctx = orderDeskContext();
+  response
+    .type("html")
+    .send(editOrderPage(order, items, ctx.products, ctx.customers, ctx.deliveryCharge, ""));
+});
+
+app.post("/admin/orders/:reference/edit", requireAdmin, (request, response) => {
+  const reference = request.params.reference;
+  const parsed = parseManualOrderBody(request.body);
+  const updated = updateOrderRecord(reference, {
+    ...parsed,
+    deliveryCharge: getDeliveryCharge(),
+    freeDeliveryMinSubtotal: getFreeDeliveryMinSubtotal(),
+    freeDeliveryReturningCustomers: getFreeDeliveryReturningCustomers(),
+  });
+  if (updated.error) {
+    const order = db.prepare("SELECT * FROM orders WHERE reference = ?").get(reference);
+    const items = order
+      ? db.prepare("SELECT * FROM order_items WHERE order_id = ?").all(order.id)
+      : [];
+    const ctx = orderDeskContext();
+    response
+      .status(400)
+      .type("html")
+      .send(editOrderPage(order, items, ctx.products, ctx.customers, ctx.deliveryCharge, updated.error));
+    return;
+  }
+  response.redirect(`/admin/orders/${reference}`);
+});
+
+app.post("/admin/orders/:reference/delete", requireAdmin, (request, response) => {
+  const result = deleteOrderRecord(request.params.reference);
+  if (result.error) {
+    response.status(404).type("html").send(`<p>${result.error}</p><p><a href="/admin/orders">Back to orders</a></p>`);
+    return;
+  }
+  response.redirect("/admin/orders");
 });
 
 app.get("/admin/orders/:reference", requireAdmin, (request, response) => {
@@ -324,6 +404,37 @@ app.post("/admin/customers/new", requireAdmin, (request, response) => {
       return;
     }
     throw error;
+  }
+  response.redirect("/admin/customers");
+});
+
+app.get("/admin/customers/:id/edit", requireAdmin, (request, response) => {
+  const customer = getDeskCustomer(request.params.id);
+  if (!customer) {
+    response
+      .status(404)
+      .type("html")
+      .send("<p>That customer was not found.</p><p><a href=\"/admin/customers\">Back to customers</a></p>");
+    return;
+  }
+  response.type("html").send(editCustomerPage(customer, ""));
+});
+
+app.post("/admin/customers/:id/edit", requireAdmin, (request, response) => {
+  const updated = updateCustomerRecord(request.params.id, request.body);
+  if (updated.error) {
+    const customer = getDeskCustomer(request.params.id);
+    response.status(400).type("html").send(editCustomerPage(customer, updated.error));
+    return;
+  }
+  response.redirect(`/admin/customers/${updated.id}/edit`);
+});
+
+app.post("/admin/customers/:id/delete", requireAdmin, (request, response) => {
+  const result = deleteCustomerRecord(request.params.id);
+  if (result.error) {
+    response.status(404).type("html").send(`<p>${result.error}</p><p><a href="/admin/customers\">Back to customers</a></p>`);
+    return;
   }
   response.redirect("/admin/customers");
 });
