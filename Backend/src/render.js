@@ -197,16 +197,51 @@ export function loginPage(error) {
     input { width: 100%; background: #080808; color: #f5f0e6; border: 1px solid rgba(200,169,106,.25); padding: 12px 14px; font: inherit; }
     button { margin-top: 14px; width: 100%; background: #c8a96a; color: #080808; border: 0; padding: 12px; letter-spacing: .14em; text-transform: uppercase; }
     .error { color: #ff8f8f; }
+    .muted { color: rgba(245,240,230,.65); font-size: 14px; line-height: 1.6; }
   </style>
 </head>
 <body>
   <form class="login" method="post" action="/admin/login">
     <p class="mark">RAHZAR</p>
     <h1>Admin</h1>
-    <p>Sign in to see orders and customers.</p>
+    <p class="muted">Step 1 — password. We email you a one-time code to finish signing in.</p>
     ${error ? `<p class="error">${esc(error)}</p>` : ""}
     <input type="password" name="password" placeholder="Password" autofocus required />
-    <button type="submit">Enter</button>
+    <button type="submit">Continue</button>
+  </form>
+</body>
+</html>`;
+}
+
+export function adminOtpPage(error) {
+  return `<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Verify code · RAHZAR</title>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500&family=Outfit:wght@400&display=swap" rel="stylesheet" />
+  <style>
+    body { margin: 0; background: #080808; color: #f5f0e6; font-family: Outfit, sans-serif; }
+    .login { width: min(420px, calc(100% - 32px)); margin: 14vh auto; border: 1px solid rgba(200,169,106,.25); padding: 32px; background: #111; }
+    .mark { font-family: "Cormorant Garamond", serif; letter-spacing: .32em; color: #c8a96a; }
+    h1 { font-family: "Cormorant Garamond", serif; font-weight: 500; font-size: 42px; }
+    input { width: 100%; background: #080808; color: #f5f0e6; border: 1px solid rgba(200,169,106,.25); padding: 12px 14px; font: inherit; letter-spacing: .32em; font-size: 20px; text-align: center; }
+    button { margin-top: 14px; width: 100%; background: #c8a96a; color: #080808; border: 0; padding: 12px; letter-spacing: .14em; text-transform: uppercase; }
+    .error { color: #ff8f8f; }
+    .muted { color: rgba(245,240,230,.65); font-size: 14px; line-height: 1.6; }
+    a { color: #c8a96a; }
+  </style>
+</head>
+<body>
+  <form class="login" method="post" action="/admin/login/verify">
+    <p class="mark">RAHZAR</p>
+    <h1>Check email</h1>
+    <p class="muted">Enter the 6-digit code we sent. It expires in 10 minutes.</p>
+    ${error ? `<p class="error">${esc(error)}</p>` : ""}
+    <input type="text" name="otp" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" placeholder="000000" autofocus required />
+    <button type="submit">Verify &amp; enter</button>
+    <p class="muted" style="margin-top:16px"><a href="/admin/login">← Start over</a></p>
   </form>
 </body>
 </html>`;
@@ -945,6 +980,11 @@ export function websitePage(business, saved) {
           } />
           Show original bottle photos on the shop (instead of theme artwork)
         </label>
+        <h2>Email alerts</h2>
+        <p class="muted">Gmail sending is configured in <code>Backend/.env</code> (<code>GMAIL_USER</code> + <code>GMAIL_APP_PASSWORD</code>). Choose where messages arrive below.</p>
+        ${field("orderNotificationEmail", "New order notifications", business.orderNotificationEmail || "")}
+        ${field("adminOtpEmail", "Admin login codes (OTP)", business.adminOtpEmail || "")}
+        <p class="muted">Leave OTP mailbox empty to use the same address as order alerts.</p>
         <h2>Contact</h2>
         ${field("whatsappNumber", "WhatsApp number", business.whatsappNumber)}
         <h2>Social links</h2>

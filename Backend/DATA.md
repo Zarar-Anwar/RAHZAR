@@ -33,3 +33,10 @@ Deploy runs `scripts/export-runtime-from-db.js` so pulled JSON in git cannot wip
 ## Backup
 
 Back up `Backend/data/rahzar.db` regularly (download or snapshot on the VPS).
+
+## Email (Gmail)
+
+- **Secrets** live only in `Backend/.env` (gitignored): `GMAIL_USER`, `GMAIL_APP_PASSWORD` (Google App Password).
+- **Recipient addresses** are set in admin **Website → Email alerts** (`orderNotificationEmail`, `adminOtpEmail`) and stored in SQLite.
+- Admin sign-in: password, then 6-digit OTP emailed to `adminOtpEmail`.
+- Each new website or manual order sends a notification to `orderNotificationEmail`.

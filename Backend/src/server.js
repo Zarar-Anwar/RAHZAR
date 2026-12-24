@@ -1,7 +1,17 @@
 import express from "express";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { clearCookie, login, logout, readSession, sessionCookie } from "./auth.js";
+import {
+  clearCookie,
+  clearPendingCookie,
+  completeAdminOtpLogin,
+  logout,
+  pendingCookie,
+  readPendingLogin,
+  readSession,
+  sessionCookie,
+  startAdminOtpLogin,
+} from "./auth.js";
 import { db } from "./db.js";
 import { parseManualOrderBody } from "./admin-forms.js";
 import {
@@ -13,6 +23,7 @@ import {
   updateCustomerRecord,
   updateOrderRecord,
 } from "./orders-create.js";
+import { notifyOrderPlaced } from "./order-email.js";
 import { saveCatalogueRow } from "./catalogue-save.js";
 import { parseProductBody } from "./products-util.js";
 import {
@@ -34,6 +45,7 @@ import {
   editOrderPage,
   feedbackFormPage,
   feedbackListPage,
+  adminOtpPage,
   loginPage,
   newCustomerPage,
   newOrderPage,
@@ -287,6 +299,7 @@ app.post("/api/orders", (request, response) => {
     response.status(400).json({ error: saved.error });
     return;
   }
+  notifyOrderPlaced(saved.reference, siteOrigin(request));
   response.status(201).json({
     reference: saved.reference,
     createdAt: saved.createdAt,
@@ -313,19 +326,89 @@ app.get("/admin/login", (request, response) => {
   response.type("html").send(loginPage(""));
 });
 
-app.post("/admin/login", (request, response) => {
-  const session = login(String(request.body.password || ""));
-  if (!session) {
-    response.status(401).type("html").send(loginPage("That password is not correct."));
+app.post("/admin/login", async (request, response) => {
+  try {
+    const started = await startAdminOtpLogin(String(request.body.password || ""));
+    if (!started) {
+      response.status(401).type("html").send(loginPage("That password is not correct."));
+      return;
+    }
+    if (started.error === "mail_config") {
+      response
+        .status(503)
+        .type("html")
+        .send(
+          loginPage(
+            "Gmail is not configured on the server. Add GMAIL_USER and GMAIL_APP_PASSWORD to Backend/.env, then restart rahzar-admin.",
+          ),
+        );
+      return;
+    }
+    if (typeof started.error === "string") {
+      response.status(503).type("html").send(loginPage(started.error));
+      return;
+    }
+    if (started.skipOtp && started.session) {
+      response.setHeader("Set-Cookie", sessionCookie(started.session.token, started.session.expires));
+      response.redirect("/admin");
+      return;
+    }
+    response.setHeader(
+      "Set-Cookie",
+      pendingCookie(started.pendingToken, started.expires),
+    );
+    response.redirect("/admin/login/verify");
+  } catch (error) {
+    console.error(error);
+    response.status(500).type("html").send(loginPage("Sign-in failed. Try again in a moment."));
+  }
+});
+
+app.get("/admin/login/verify", (request, response) => {
+  if (readSession(request)) {
+    response.redirect("/admin");
     return;
   }
-  response.setHeader("Set-Cookie", sessionCookie(session.token, session.expires));
+  if (!readPendingLogin(request)) {
+    response.redirect("/admin/login");
+    return;
+  }
+  response.type("html").send(adminOtpPage(""));
+});
+
+app.post("/admin/login/verify", (request, response) => {
+  const pending = readPendingLogin(request);
+  if (!pending) {
+    response.redirect("/admin/login");
+    return;
+  }
+  const result = completeAdminOtpLogin(pending, request.body.otp);
+  if (result.error === "wrong") {
+    response.status(401).type("html").send(adminOtpPage("That code is not correct. Try again."));
+    return;
+  }
+  if (result.error === "locked") {
+    response.setHeader("Set-Cookie", clearPendingCookie());
+    response
+      .status(429)
+      .type("html")
+      .send(loginPage("Too many wrong codes. Sign in again and request a new code."));
+    return;
+  }
+  if (result.error) {
+    response.setHeader("Set-Cookie", clearPendingCookie());
+    response.status(400).type("html").send(loginPage("That code expired. Sign in again."));
+    return;
+  }
+  response.append("Set-Cookie", sessionCookie(result.session.token, result.session.expires));
+  response.append("Set-Cookie", clearPendingCookie());
   response.redirect("/admin");
 });
 
 app.post("/admin/logout", (request, response) => {
   logout(readSession(request));
-  response.setHeader("Set-Cookie", clearCookie());
+  response.append("Set-Cookie", clearCookie());
+  response.append("Set-Cookie", clearPendingCookie());
   response.redirect("/admin/login");
 });
 
@@ -376,6 +459,7 @@ app.post("/admin/orders/new", requireAdmin, (request, response) => {
     response.status(400).type("html").send(newOrderPage(ctx.products, ctx.customers, ctx.deliveryCharge, saved.error));
     return;
   }
+  notifyOrderPlaced(saved.reference, siteOrigin(request));
   response.redirect(`/admin/orders/${saved.reference}`);
 });
 

@@ -238,6 +238,12 @@ export function writeBusiness(input) {
       input.freeDeliveryReturningCustomers === "on";
     current.useOriginalProductImages =
       input.useOriginalProductImages === "1" || input.useOriginalProductImages === "on";
+    if (input.orderNotificationEmail !== undefined) {
+      current.orderNotificationEmail = String(input.orderNotificationEmail ?? "").trim();
+    }
+    if (input.adminOtpEmail !== undefined) {
+      current.adminOtpEmail = String(input.adminOtpEmail ?? "").trim();
+    }
   }
   if (
     input.bankName !== undefined ||
