@@ -9,6 +9,16 @@ import {
 
 export function buildCatalogPayload(db) {
   const rows = db.prepare("SELECT * FROM products WHERE active = 1 ORDER BY name").all();
+  const soldRows = db
+    .prepare(
+      `SELECT oi.product_id, COALESCE(SUM(oi.quantity), 0) AS sold
+       FROM order_items oi
+       JOIN orders o ON o.id = oi.order_id
+       WHERE o.status != 'cancelled' AND oi.product_id != 'custom'
+       GROUP BY oi.product_id`,
+    )
+    .all();
+  const unitsSoldById = Object.fromEntries(soldRows.map((row) => [row.product_id, row.sold]));
   const business = readBusiness();
   return {
     updatedAt: new Date().toISOString(),
@@ -24,6 +34,10 @@ export function buildCatalogPayload(db) {
     products: rows.map((row) => ({
       id: row.id,
       sizes: Object.fromEntries(DECANT_ML.map((ml) => [`${ml}ml`, row[priceKey(ml)]])),
+      stock: Object.fromEntries(
+        DECANT_ML.map((ml) => [`${ml}ml`, Math.max(0, Math.round(Number(row[`stock_${ml}`]) || 0))]),
+      ),
+      unitsSold: unitsSoldById[row.id] ?? 0,
     })),
   };
 }

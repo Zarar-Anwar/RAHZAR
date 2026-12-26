@@ -6,6 +6,8 @@ import type { DecantSize, Product } from "@/lib/types";
 export type CatalogPatch = {
   id: string;
   sizes: Record<DecantSize, number>;
+  stock?: Record<DecantSize, number>;
+  unitsSold?: number;
 };
 
 let liveProducts: Product[] | null = null;
@@ -171,6 +173,11 @@ export function applyCatalogFromApi(
       return {
         ...product,
         sizes: { ...patch.sizes },
+        stock: patch.stock ? { ...patch.stock } : product.stock,
+        unitsSold:
+          typeof patch.unitsSold === "number" && Number.isFinite(patch.unitsSold)
+            ? Math.max(0, Math.round(patch.unitsSold))
+            : product.unitsSold,
       };
     });
   notify();

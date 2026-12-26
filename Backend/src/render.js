@@ -165,6 +165,7 @@ export function page({ title, active, body }) {
       <p class="sidebar-label">Back office</p>
       <nav class="sidebar-nav" aria-label="Admin">
         ${navItem("/admin", "Overview", "overview", "◆")}
+        ${navItem("/admin/analytics", "Analytics", "analytics", "▦")}
         ${navItem("/admin/orders", "Orders", "orders", "☰")}
         ${navItem("/admin/customers", "Customers", "customers", "◎")}
         ${navItem("/admin/products", "Catalogue", "products", "◇")}
@@ -249,10 +250,10 @@ export function adminOtpPage(error) {
 
 export function overviewPage(stats, recent) {
   const cards = [
-    ["Orders", stats.orders],
+    ["Orders (active)", stats.orders],
+    ["Revenue (PKR)", money(stats.revenue).replace("PKR ", "")],
+    ["Decants sold", stats.unitsSold],
     ["Awaiting payment", stats.awaiting],
-    ["Payment received", stats.paid],
-    ["Shipped", stats.shipped],
   ]
     .map(([label, value]) => `<article class="card"><span>${label}</span><strong>${value}</strong></article>`)
     .join("");
@@ -262,9 +263,80 @@ export function overviewPage(stats, recent) {
     body: `
       <p class="eyebrow">House desk</p>
       <h1>Orders</h1>
+      <p class="muted">Revenue counts non-cancelled orders. <a href="/admin/analytics">Open analytics →</a></p>
       <div class="grid">${cards}</div>
       <h2 style="margin-top:36px">Latest</h2>
       ${orderTable(recent)}
+    `,
+  });
+}
+
+export function analyticsPage(data) {
+  const statusRows = data.byStatus
+    .map(
+      (row) => `<tr>
+        <td>${esc(statusLabel(row.status))}</td>
+        <td>${row.orders}</td>
+        <td>${money(row.revenue)}</td>
+      </tr>`,
+    )
+    .join("");
+  const topProductRows = data.topProducts
+    .map(
+      (row) => `<tr>
+        <td>${esc(row.brand)} ${esc(row.name)}</td>
+        <td>${row.units_sold}</td>
+        <td>${money(row.line_revenue)}</td>
+      </tr>`,
+    )
+    .join("");
+  const topSizeRows = data.topDecants
+    .map(
+      (row) => `<tr>
+        <td>${esc(row.brand)} ${esc(row.name)} · ${esc(row.size)}</td>
+        <td>${row.units_sold}</td>
+        <td>${money(row.line_revenue)}</td>
+      </tr>`,
+    )
+    .join("");
+  const inventoryRows = data.inventory
+    .map((row) => {
+      const sizes = ["5ml", "10ml", "15ml", "100ml"]
+        .map((size) => `${size} ${row.bySize[size] ?? 0}`)
+        .join(" · ");
+      return `<tr>
+        <td>${esc(row.brand)} ${esc(row.name)}${row.active ? "" : " (hidden)"}</td>
+        <td>${sizes}</td>
+        <td><strong>${row.remaining}</strong></td>
+        <td>${row.unitsSold}</td>
+      </tr>`;
+    })
+    .join("");
+  return page({
+    title: "Analytics",
+    active: "analytics",
+    body: `
+      <p class="eyebrow">Performance</p>
+      <h1>Analytics</h1>
+      <p class="muted">Live stock updates when orders are placed. Cancelled orders return stock to the shelf.</p>
+      <div class="grid">
+        <article class="card"><span>Total revenue</span><strong>${money(data.revenueTotal)}</strong></article>
+        <article class="card"><span>Perfume subtotal</span><strong>${money(data.perfumeRevenue)}</strong></article>
+        <article class="card"><span>Delivery collected</span><strong>${money(data.deliveryRevenue)}</strong></article>
+        <article class="card"><span>Orders</span><strong>${data.orderCount}</strong></article>
+        <article class="card"><span>Decants sold</span><strong>${data.unitsSold}</strong></article>
+      </div>
+      <h2 style="margin-top:32px">By status</h2>
+      <table><thead><tr><th>Status</th><th>Orders</th><th>Revenue</th></tr></thead><tbody>${statusRows}</tbody></table>
+      <h2 style="margin-top:32px">Best-selling perfumes</h2>
+      <table><thead><tr><th>Decant</th><th>Units sold</th><th>Revenue</th></tr></thead><tbody>${topProductRows || "<tr><td colspan=3>No sales yet</td></tr>"}</tbody></table>
+      <h2 style="margin-top:32px">Best-selling sizes</h2>
+      <table><thead><tr><th>Line</th><th>Units</th><th>Revenue</th></tr></thead><tbody>${topSizeRows || "<tr><td colspan=3>No sales yet</td></tr>"}</tbody></table>
+      <h2 style="margin-top:32px">Inventory (remaining vs sold)</h2>
+      <table>
+        <thead><tr><th>Perfume</th><th>Stock by size</th><th>Remaining</th><th>Sold (all time)</th></tr></thead>
+        <tbody>${inventoryRows}</tbody>
+      </table>
     `,
   });
 }

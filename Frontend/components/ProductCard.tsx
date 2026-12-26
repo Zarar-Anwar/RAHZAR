@@ -7,6 +7,7 @@ import { useCatalog, useLiveProduct } from "@/context/CatalogProvider";
 import { getUseOriginalProductImages } from "@/lib/catalog-store";
 import { productImageFitClass } from "@/lib/product-images";
 import { DECANT_SIZES, type DecantSize, type Product } from "@/lib/types";
+import { soldCaption, stockCaption, stockForSize, totalStock } from "@/lib/inventory";
 import { formatPkr, fromPrice } from "@/lib/pricing";
 
 export function ProductCard({ product: base }: { product: Product }) {
@@ -17,11 +18,15 @@ export function ProductCard({ product: base }: { product: Product }) {
   const [size, setSize] = useState<DecantSize | null>(null);
   const [needsSize, setNeedsSize] = useState(false);
 
+  const remaining = totalStock(product);
+  const soldLine = soldCaption(product.unitsSold);
+
   function addToCart() {
     if (!size) {
       setNeedsSize(true);
       return;
     }
+    if (stockForSize(product, size) < 1) return;
     addItem(product.id, size, 1);
     setNeedsSize(false);
   }
@@ -51,6 +56,10 @@ export function ProductCard({ product: base }: { product: Product }) {
         <p className="mt-3 text-base font-medium text-gold">
           {size ? formatPkr(product.sizes[size]) : `From ${formatPkr(fromPrice(product))}`}
         </p>
+        <p className="mt-1 text-xs tracking-wide text-ink/55">
+          {stockCaption(remaining)}
+          {soldLine ? <span className="text-ink/40"> · {soldLine}</span> : null}
+        </p>
 
         <fieldset className="mt-4">
           <legend className="text-[11px] uppercase tracking-[0.18em] text-ink/55">
@@ -59,19 +68,23 @@ export function ProductCard({ product: base }: { product: Product }) {
           <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-4">
             {DECANT_SIZES.map((option) => {
               const selected = size === option;
+              const left = stockForSize(product, option);
+              const soldOut = left < 1;
               return (
                 <button
                   key={option}
                   type="button"
                   aria-pressed={selected}
+                  disabled={soldOut}
                   onClick={() => {
                     setSize(option);
                     setNeedsSize(false);
                   }}
-                  className={`size-pill ${selected ? "size-pill-active" : ""}`}
+                  className={`size-pill ${selected ? "size-pill-active" : ""} ${soldOut ? "opacity-45" : ""}`}
                 >
                   <span className="block">{option}</span>
                   <span className="block">{formatPkr(product.sizes[option])}</span>
+                  <span className="block text-[10px] opacity-80">{soldOut ? "Sold out" : `${left} left`}</span>
                 </button>
               );
             })}
@@ -85,8 +98,13 @@ export function ProductCard({ product: base }: { product: Product }) {
           <Link href={`/product/${product.slug}`} className="btn-line flex-1 px-3">
             View Details
           </Link>
-          <button type="button" onClick={addToCart} className="btn-gold flex-1 px-3">
-            Add to Cart
+          <button
+            type="button"
+            onClick={addToCart}
+            className="btn-gold flex-1 px-3"
+            disabled={remaining < 1}
+          >
+            {remaining < 1 ? "Sold out" : "Add to Cart"}
           </button>
         </div>
       </div>

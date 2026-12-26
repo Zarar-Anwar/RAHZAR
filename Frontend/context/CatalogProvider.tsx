@@ -38,7 +38,7 @@ async function loadCatalog() {
   const response = await fetch(catalogUrl(), { cache: "no-store" });
   if (!response.ok) throw new Error("Catalog request failed");
   const body = (await response.json()) as {
-    products?: CatalogPatch[];
+    products?: (CatalogPatch & { stock?: Record<string, number> })[];
     deliveryCharge?: number;
     freeDeliveryMinSubtotal?: number;
     shop?: {

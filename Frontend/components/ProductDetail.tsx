@@ -6,6 +6,7 @@ import { useCart } from "@/context/CartProvider";
 import { useCatalog, useLiveProduct } from "@/context/CatalogProvider";
 import { getUseOriginalProductImages } from "@/lib/catalog-store";
 import { productImageFitClass } from "@/lib/product-images";
+import { soldCaption, stockCaption, stockForSize, totalStock } from "@/lib/inventory";
 import { formatPkr } from "@/lib/pricing";
 import { DECANT_SIZES, type DecantSize, type Product } from "@/lib/types";
 
@@ -18,12 +19,18 @@ export function ProductDetail({ product: base }: { product: Product }) {
   const [quantity, setQuantity] = useState(1);
   const [needsSize, setNeedsSize] = useState(false);
 
+  const remaining = totalStock(product);
+  const soldLine = soldCaption(product.unitsSold);
+  const sizeLeft = size ? stockForSize(product, size) : 0;
+  const maxQty = size ? Math.min(20, sizeLeft) : 1;
+
   function addToCart() {
     if (!size) {
       setNeedsSize(true);
       return;
     }
-    addItem(product.id, size, quantity);
+    if (sizeLeft < 1) return;
+    addItem(product.id, size, Math.min(quantity, sizeLeft));
     setNeedsSize(false);
   }
 
@@ -49,6 +56,10 @@ export function ProductDetail({ product: base }: { product: Product }) {
           {product.name}
         </h1>
         <div className="gold-rule mt-5 max-w-xs" />
+        <p className="mt-4 text-sm font-medium text-gold">
+          {stockCaption(remaining)}
+          {soldLine ? <span className="block text-xs font-normal tracking-wide text-ink/55">{soldLine}</span> : null}
+        </p>
         <p className="mt-6 max-w-xl text-base leading-8 text-ink/75">{product.description}</p>
 
         <fieldset className="mt-8">
@@ -58,22 +69,29 @@ export function ProductDetail({ product: base }: { product: Product }) {
           <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4 sm:gap-3">
             {DECANT_SIZES.map((option) => {
               const selected = size === option;
+              const left = stockForSize(product, option);
+              const soldOut = left < 1;
               return (
                 <button
                   key={option}
                   type="button"
                   aria-pressed={selected}
+                  disabled={soldOut}
                   onClick={() => {
                     setSize(option);
+                    setQuantity(1);
                     setNeedsSize(false);
                   }}
                   className={`flex min-h-14 flex-col items-center justify-center gap-1 rounded-sm border px-2 py-3 text-center transition duration-300 sm:px-4 ${
                     selected ? "border-gold bg-gold text-matte shadow-md" : "border-gold/30 bg-matte/80 hover:border-gold hover:bg-soft"
-                  }`}
+                  } ${soldOut ? "opacity-45" : ""}`}
                 >
                   <span className="font-serif text-xl text-inherit sm:text-2xl">{option}</span>
                   <span className={`text-xs sm:text-sm ${selected ? "text-matte/90" : "text-gold"}`}>
                     {formatPkr(product.sizes[option])}
+                  </span>
+                  <span className={`text-[10px] ${selected ? "text-matte/80" : "text-ink/55"}`}>
+                    {soldOut ? "Sold out" : `${left} left`}
                   </span>
                 </button>
               );
@@ -96,6 +114,7 @@ export function ProductDetail({ product: base }: { product: Product }) {
               className="stepper-btn"
               aria-label="Decrease quantity"
               onClick={() => setQuantity((value) => Math.max(1, value - 1))}
+              disabled={!size || maxQty < 1}
             >
               −
             </button>
@@ -106,7 +125,7 @@ export function ProductDetail({ product: base }: { product: Product }) {
               onChange={(event) => {
                 const next = Number(event.target.value);
                 if (!Number.isFinite(next)) return;
-                setQuantity(Math.max(1, Math.min(20, Math.floor(next))));
+                setQuantity(Math.max(1, Math.min(maxQty, Math.floor(next))));
               }}
               className="h-11 w-14 bg-transparent text-center text-sm text-ink outline-none"
             />
@@ -114,15 +133,26 @@ export function ProductDetail({ product: base }: { product: Product }) {
               type="button"
               className="stepper-btn"
               aria-label="Increase quantity"
-              onClick={() => setQuantity((value) => Math.min(20, value + 1))}
+              onClick={() => setQuantity((value) => Math.min(maxQty, value + 1))}
+              disabled={!size || quantity >= maxQty}
             >
               +
             </button>
           </div>
         </div>
 
-        <button type="button" onClick={addToCart} className="btn-gold mt-8 w-full md:w-auto">
-          Add to Cart
+        {size ? (
+          <p className="mt-4 text-xs text-ink/55">
+            {sizeLeft > 0 ? `Up to ${sizeLeft} available in ${size}.` : `No ${size} decants left.`}
+          </p>
+        ) : null}
+        <button
+          type="button"
+          onClick={addToCart}
+          className="btn-gold mt-8 w-full md:w-auto"
+          disabled={remaining < 1}
+        >
+          {remaining < 1 ? "Sold out" : "Add to Cart"}
         </button>
         <p className="mt-6 text-sm text-ink/55">
           <Link href="/shop" className="link-gold">

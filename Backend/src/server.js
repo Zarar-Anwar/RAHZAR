@@ -20,9 +20,11 @@ import {
   deleteOrderRecord,
   getDeskCustomer,
   listCustomersMerged,
+  setOrderStatus,
   updateCustomerRecord,
   updateOrderRecord,
 } from "./orders-create.js";
+import { getOrderAnalytics } from "./analytics.js";
 import { notifyOrderPlaced } from "./order-email.js";
 import { saveCatalogueRow } from "./catalogue-save.js";
 import { parseProductBody } from "./products-util.js";
@@ -46,6 +48,7 @@ import {
   feedbackFormPage,
   feedbackListPage,
   adminOtpPage,
+  analyticsPage,
   loginPage,
   newCustomerPage,
   newOrderPage,
@@ -300,6 +303,7 @@ app.post("/api/orders", (request, response) => {
     return;
   }
   notifyOrderPlaced(saved.reference, siteOrigin(request));
+  publishCatalogue();
   response.status(201).json({
     reference: saved.reference,
     createdAt: saved.createdAt,
@@ -413,14 +417,21 @@ app.post("/admin/logout", (request, response) => {
 });
 
 app.get("/admin", requireAdmin, (_request, response) => {
+  const analytics = getOrderAnalytics();
   const stats = {
-    orders: db.prepare("SELECT COUNT(*) AS count FROM orders").get().count,
+    orders: analytics.orderCount,
+    revenue: analytics.revenueTotal,
+    unitsSold: analytics.unitsSold,
     awaiting: db.prepare("SELECT COUNT(*) AS count FROM orders WHERE status = 'awaiting_payment'").get().count,
     paid: db.prepare("SELECT COUNT(*) AS count FROM orders WHERE status = 'payment_received'").get().count,
     shipped: db.prepare("SELECT COUNT(*) AS count FROM orders WHERE status = 'shipped'").get().count,
   };
   const recent = db.prepare("SELECT * FROM orders ORDER BY id DESC LIMIT 8").all();
   response.type("html").send(overviewPage(stats, recent));
+});
+
+app.get("/admin/analytics", requireAdmin, (_request, response) => {
+  response.type("html").send(analyticsPage(getOrderAnalytics()));
 });
 
 app.get("/admin/orders/new", requireAdmin, (request, response) => {
@@ -460,6 +471,7 @@ app.post("/admin/orders/new", requireAdmin, (request, response) => {
     return;
   }
   notifyOrderPlaced(saved.reference, siteOrigin(request));
+  publishCatalogue();
   response.redirect(`/admin/orders/${saved.reference}`);
 });
 
@@ -521,6 +533,7 @@ app.post("/admin/orders/:reference/delete", requireAdmin, (request, response) =>
     response.status(404).type("html").send(`<p>${result.error}</p><p><a href="/admin/orders">Back to orders</a></p>`);
     return;
   }
+  publishCatalogue();
   response.redirect("/admin/orders");
 });
 
@@ -557,11 +570,21 @@ app.post("/admin/orders/:reference", requireAdmin, (request, response) => {
     "cancelled",
   ]);
   const status = allowed.has(request.body.status) ? request.body.status : "awaiting_payment";
-  db.prepare("UPDATE orders SET status = ?, admin_note = ? WHERE reference = ?").run(
-    status,
+  const changed = setOrderStatus(request.params.reference, status);
+  if (changed.error) {
+    response
+      .status(400)
+      .type("html")
+      .send(
+        `<p>${changed.error}</p><p><a href="/admin/orders/${request.params.reference}">Back</a></p>`,
+      );
+    return;
+  }
+  db.prepare("UPDATE orders SET admin_note = ? WHERE reference = ?").run(
     String(request.body.admin_note || "").slice(0, 2000),
     request.params.reference,
   );
+  publishCatalogue();
   response.redirect(`/admin/orders/${request.params.reference}`);
 });
 

@@ -17,6 +17,8 @@ export type Product = {
   imageOriginal?: string;
   featured: boolean;
   sizes: Record<DecantSize, number>;
+  stock?: Record<DecantSize, number>;
+  unitsSold?: number;
 };
 
 export type CartItem = {

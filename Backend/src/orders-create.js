@@ -1,5 +1,11 @@
 import { calculateOrderDelivery } from "./order-delivery.js";
 import { db } from "./db.js";
+import {
+  orderLinesFromDb,
+  reserveStockForLines,
+  restoreStockForOrder,
+  validateStockForLines,
+} from "./stock.js";
 
 export function makeReference() {
   const now = new Date();
@@ -63,8 +69,16 @@ export function createOrderRecord({
     ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
   `);
 
+  const stockCheck = validateStockForLines(lines);
+  if (stockCheck.error) return stockCheck;
+
   db.exec("BEGIN");
   try {
+    const stockReserve = reserveStockForLines(lines);
+    if (stockReserve.error) {
+      db.exec("ROLLBACK");
+      return stockReserve;
+    }
     const result = insertOrder.run(
       reference,
       createdAt,
@@ -259,10 +273,35 @@ export function updateOrderRecord(
 }
 
 export function deleteOrderRecord(reference) {
-  const order = db.prepare("SELECT id FROM orders WHERE reference = ?").get(reference);
+  const order = db.prepare("SELECT id, status FROM orders WHERE reference = ?").get(reference);
   if (!order) return { error: "That order was not found." };
+  if (order.status !== "cancelled") {
+    restoreStockForOrder(order.id);
+  }
   db.prepare("DELETE FROM orders WHERE id = ?").run(order.id);
   return { ok: true };
+}
+
+export function setOrderStatus(reference, nextStatus) {
+  const order = db.prepare("SELECT id, status FROM orders WHERE reference = ?").get(reference);
+  if (!order) return { error: "That order was not found." };
+  const allowed = ALLOWED_STATUS.has(nextStatus) ? nextStatus : order.status;
+  const wasCancelled = order.status === "cancelled";
+  const nowCancelled = allowed === "cancelled";
+  if (!wasCancelled && nowCancelled) {
+    restoreStockForOrder(order.id);
+  } else if (wasCancelled && !nowCancelled) {
+    const lines = orderLinesFromDb(order.id).map((line) => ({
+      productId: line.productId,
+      size: line.size,
+      quantity: line.quantity,
+    }));
+    const stockCheck = validateStockForLines(lines);
+    if (stockCheck.error) return stockCheck;
+    reserveStockForLines(lines);
+  }
+  db.prepare("UPDATE orders SET status = ? WHERE id = ?").run(allowed, order.id);
+  return { ok: true, status: allowed };
 }
 
 export function updateCustomerRecord(id, input) {

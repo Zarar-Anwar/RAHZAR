@@ -18,8 +18,16 @@ const categories: Record<string, Category> = {
   Unisex: "Unisex",
 };
 
+function sizeField(sizes: (typeof catalog.products)[number]["sizes"], ml: number) {
+  return sizes.find((size) => size.ml === ml);
+}
+
 function priceFor(sizes: (typeof catalog.products)[number]["sizes"], ml: number) {
-  return sizes.find((size) => size.ml === ml)?.pricePKR ?? 0;
+  return sizeField(sizes, ml)?.pricePKR ?? 0;
+}
+
+function stockFor(sizes: (typeof catalog.products)[number]["sizes"], ml: number) {
+  return sizeField(sizes, ml)?.stock ?? 0;
 }
 
 export const staticProducts: Product[] = catalog.products
@@ -43,6 +51,12 @@ export const staticProducts: Product[] = catalog.products
       "10ml": priceFor(item.sizes, 10),
       "15ml": priceFor(item.sizes, 15),
       "100ml": priceFor(item.sizes, 100),
+    },
+    stock: {
+      "5ml": stockFor(item.sizes, 5),
+      "10ml": stockFor(item.sizes, 10),
+      "15ml": stockFor(item.sizes, 15),
+      "100ml": stockFor(item.sizes, 100),
     },
   }));
 
