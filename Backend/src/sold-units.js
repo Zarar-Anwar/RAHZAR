@@ -1,14 +1,13 @@
 import { db } from "./db.js";
-import { STOCK_DEDUCT_SQL } from "./order-status.js";
 
-/** Units sold (payment cleared) per product and decant size. */
+/** Units sold (inventory already taken from the shelf) per product and size. */
 export function loadPaidUnitsSoldByProductSize() {
   const rows = db
     .prepare(
       `SELECT oi.product_id, oi.size, COALESCE(SUM(oi.quantity), 0) AS sold
        FROM order_items oi
        JOIN orders o ON o.id = oi.order_id
-       WHERE o.status IN (${STOCK_DEDUCT_SQL}) AND oi.product_id != 'custom'
+       WHERE o.inventory_applied = 1 AND oi.product_id != 'custom'
        GROUP BY oi.product_id, oi.size`,
     )
     .all();

@@ -10,3 +10,7 @@ export function priceKey(ml) {
 export function stockKey(ml) {
   return `stock_${ml}`;
 }
+
+export function listingKey(ml) {
+  return `listing_${ml}`;
+}

@@ -2,6 +2,7 @@ import { existsSync, mkdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { fileURLToPath } from "node:url";
+import { DECANT_ML, listingKey, stockKey } from "./sizes.js";
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
 const envPath = path.join(root, ".env");
@@ -119,6 +120,28 @@ function ensureProductColumn(name, definition) {
 
 ensureProductColumn("price_100", "INTEGER NOT NULL DEFAULT 0");
 ensureProductColumn("stock_100", "INTEGER NOT NULL DEFAULT 0");
+
+function ensureOrderColumn(name, definition) {
+  const columns = db.prepare("PRAGMA table_info(orders)").all();
+  if (columns.some((column) => column.name === name)) return;
+  db.exec(`ALTER TABLE orders ADD COLUMN ${name} ${definition}`);
+}
+
+ensureOrderColumn("inventory_applied", "INTEGER NOT NULL DEFAULT 0");
+
+for (const ml of DECANT_ML) {
+  ensureProductColumn(listingKey(ml), "INTEGER NOT NULL DEFAULT 0");
+}
+for (const row of db.prepare("SELECT * FROM products").all()) {
+  for (const ml of DECANT_ML) {
+    const stock = Math.max(0, Math.round(Number(row[stockKey(ml)]) || 0));
+    const listing = Math.max(0, Math.round(Number(row[listingKey(ml)]) || 0));
+    const nextListing = Math.max(listing, stock);
+    if (nextListing !== listing) {
+      db.prepare(`UPDATE products SET ${listingKey(ml)} = ? WHERE id = ?`).run(nextListing, row.id);
+    }
+  }
+}
 
 function ensureFeedbackColumn(name, definition) {
   const columns = db.prepare("PRAGMA table_info(product_feedback)").all();

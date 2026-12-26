@@ -1,13 +1,8 @@
 import { calculateOrderDelivery } from "./order-delivery.js";
 import { db } from "./db.js";
+import { commitOrderInventory, releaseOrderInventory } from "./order-inventory.js";
 import { statusDeductsStock } from "./order-status.js";
-import {
-  deductStockForLines,
-  orderLinesFromDb,
-  restoreStockForLines,
-  restoreStockForOrder,
-  validateStockForLines,
-} from "./stock.js";
+import { orderLinesFromDb, validateStockForLines } from "./stock.js";
 
 export function makeReference() {
   const now = new Date();
@@ -62,8 +57,8 @@ export function createOrderRecord({
   const insertOrder = db.prepare(`
     INSERT INTO orders (
       reference, created_at, status, full_name, mobile, whatsapp, address, city, notes,
-      admin_note, subtotal, delivery, total
-    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      admin_note, subtotal, delivery, total, inventory_applied
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0)
   `);
   const insertItem = db.prepare(`
     INSERT INTO order_items (
@@ -76,11 +71,9 @@ export function createOrderRecord({
     if (stockCheck.error) return stockCheck;
   }
 
+  let orderId;
   db.exec("BEGIN");
   try {
-    if (statusDeductsStock(nextStatus)) {
-      deductStockForLines(lines);
-    }
     const result = insertOrder.run(
       reference,
       createdAt,
@@ -96,9 +89,10 @@ export function createOrderRecord({
       delivery,
       total,
     );
+    orderId = result.lastInsertRowid;
     for (const line of lines) {
       insertItem.run(
-        result.lastInsertRowid,
+        orderId,
         line.productId,
         line.slug,
         line.name,
@@ -108,6 +102,13 @@ export function createOrderRecord({
         line.unitPrice,
         line.lineTotal,
       );
+    }
+    if (statusDeductsStock(nextStatus)) {
+      const inv = commitOrderInventory(orderId);
+      if (inv.error) {
+        db.exec("ROLLBACK");
+        return inv;
+      }
     }
     db.exec("COMMIT");
   } catch (error) {
@@ -233,14 +234,13 @@ export function updateOrderRecord(
     ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
   `);
 
-  const wasDeducted = statusDeductsStock(order.status);
-  const willDeduct = statusDeductsStock(nextStatus);
-  const oldLines = orderLinesFromDb(order.id);
+  const willApply = statusDeductsStock(nextStatus);
+  const wasApplied = Boolean(order.inventory_applied);
 
   db.exec("BEGIN");
   try {
-    if (wasDeducted) {
-      restoreStockForLines(oldLines);
+    if (wasApplied) {
+      releaseOrderInventory(order.id);
     }
     if (nextStatus !== "cancelled") {
       const stockCheck = validateStockForLines(lines, { excludeOrderId: order.id });
@@ -248,9 +248,6 @@ export function updateOrderRecord(
         db.exec("ROLLBACK");
         return stockCheck;
       }
-    }
-    if (willDeduct) {
-      deductStockForLines(lines);
     }
     updateOrder.run(
       nextStatus,
@@ -280,6 +277,13 @@ export function updateOrderRecord(
         line.lineTotal,
       );
     }
+    if (willApply) {
+      const inv = commitOrderInventory(order.id);
+      if (inv.error) {
+        db.exec("ROLLBACK");
+        return inv;
+      }
+    }
     db.exec("COMMIT");
   } catch (error) {
     db.exec("ROLLBACK");
@@ -292,32 +296,47 @@ export function updateOrderRecord(
 }
 
 export function deleteOrderRecord(reference) {
-  const order = db.prepare("SELECT id, status FROM orders WHERE reference = ?").get(reference);
+  const order = db.prepare("SELECT id, inventory_applied FROM orders WHERE reference = ?").get(reference);
   if (!order) return { error: "That order was not found." };
-  if (statusDeductsStock(order.status)) {
-    restoreStockForOrder(order.id);
+  if (order.inventory_applied) {
+    releaseOrderInventory(order.id);
   }
   db.prepare("DELETE FROM orders WHERE id = ?").run(order.id);
   return { ok: true };
 }
 
 export function setOrderStatus(reference, nextStatus) {
-  const order = db.prepare("SELECT id, status FROM orders WHERE reference = ?").get(reference);
+  const order = db.prepare("SELECT id, status, inventory_applied FROM orders WHERE reference = ?").get(reference);
   if (!order) return { error: "That order was not found." };
   const allowed = ALLOWED_STATUS.has(nextStatus) ? nextStatus : order.status;
-  const wasDeducted = statusDeductsStock(order.status);
-  const willDeduct = statusDeductsStock(allowed);
+  const wasApplied = Boolean(order.inventory_applied);
+  const willApply = statusDeductsStock(allowed);
 
-  if (wasDeducted && !willDeduct) {
-    restoreStockForOrder(order.id);
-  } else if (!wasDeducted && willDeduct) {
+  if (!wasApplied && willApply) {
     const lines = orderLinesFromDb(order.id);
     const stockCheck = validateStockForLines(lines, { excludeOrderId: order.id });
     if (stockCheck.error) return stockCheck;
-    deductStockForLines(lines);
   }
 
-  db.prepare("UPDATE orders SET status = ? WHERE id = ?").run(allowed, order.id);
+  db.exec("BEGIN");
+  try {
+    db.prepare("UPDATE orders SET status = ? WHERE id = ?").run(allowed, order.id);
+    if (wasApplied && !willApply) {
+      releaseOrderInventory(order.id);
+    } else if (!wasApplied && willApply) {
+      const inv = commitOrderInventory(order.id);
+      if (inv.error) {
+        db.exec("ROLLBACK");
+        return inv;
+      }
+    }
+    db.exec("COMMIT");
+  } catch (error) {
+    db.exec("ROLLBACK");
+    console.error(error);
+    return { error: "Could not update order status." };
+  }
+
   return { ok: true, status: allowed };
 }
 
@@ -334,7 +353,7 @@ export function updateCustomerRecord(id, input) {
   const city = String(input.city || "").trim();
   const notes = String(input.notes || "").trim();
 
-  if (full_name.length < 3 || mobile.replace(/\D/g, "").length < 10) {
+  if (full_name.length < 2 || mobile.replace(/\D/g, "").length < 10) {
     return { error: "Name and mobile are required." };
   }
 
@@ -369,20 +388,20 @@ export function getDeskCustomer(id) {
 
 export function upsertCustomerFromOrder(customer) {
   const mobile = String(customer.mobile || "").trim();
-  if (mobile.replace(/\D/g, "").length < 10) return;
+  if (!mobile) return;
   const existing = db.prepare("SELECT id FROM customers WHERE mobile = ?").get(mobile);
   if (existing) {
     db.prepare(
       `UPDATE customers
        SET full_name = ?, whatsapp = ?, address = ?, city = ?, notes = ?
-       WHERE mobile = ?`,
+       WHERE id = ?`,
     ).run(
       String(customer.full_name || customer.fullName || "").trim(),
       String(customer.whatsapp || mobile).trim(),
       String(customer.address || "").trim(),
       String(customer.city || "").trim(),
       String(customer.notes || "").trim(),
-      mobile,
+      existing.id,
     );
     return;
   }
@@ -404,33 +423,29 @@ export function listCustomersMerged() {
   const manual = db.prepare("SELECT * FROM customers ORDER BY full_name").all();
   const fromOrders = db
     .prepare(
-      `SELECT full_name, mobile, whatsapp, city, COUNT(*) AS orders, MAX(created_at) AS last_order
-       FROM orders GROUP BY mobile ORDER BY last_order DESC`,
+      `SELECT full_name, mobile, whatsapp, city, MAX(created_at) AS last_order,
+              COUNT(*) AS orders
+       FROM orders
+       GROUP BY mobile
+       ORDER BY last_order DESC`,
     )
     .all();
 
   const map = new Map();
   for (const row of manual) {
     map.set(row.mobile, {
-      full_name: row.full_name,
-      mobile: row.mobile,
-      whatsapp: row.whatsapp,
-      city: row.city,
-      address: row.address,
-      notes: row.notes,
-      orders: 0,
-      last_order: row.created_at,
+      ...row,
       desk: true,
       customer_id: row.id,
+      orders: 0,
+      last_order: row.created_at,
     });
   }
   for (const row of fromOrders) {
-    const current = map.get(row.mobile);
-    if (current) {
-      current.orders = row.orders;
-      current.last_order = row.last_order;
-      if (!current.whatsapp) current.whatsapp = row.whatsapp;
-      if (!current.city) current.city = row.city;
+    if (map.has(row.mobile)) {
+      const merged = map.get(row.mobile);
+      merged.orders = row.orders;
+      merged.last_order = row.last_order;
     } else {
       map.set(row.mobile, { ...row, desk: false, customer_id: null });
     }

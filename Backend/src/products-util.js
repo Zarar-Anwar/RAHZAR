@@ -1,4 +1,5 @@
 import { db } from "./db.js";
+import { DECANT_ML, listingKey, stockKey } from "./sizes.js";
 
 export function slugify(value) {
   return String(value || "")
@@ -47,6 +48,18 @@ export function parseProductBody(body, { existingId } = {}) {
     return { error: "Brand and decant name are required." };
   }
 
+  const stocks = Object.fromEntries(DECANT_ML.map((ml) => [stockKey(ml), number(body[stockKey(ml)])]));
+  const listings = Object.fromEntries(
+    DECANT_ML.map((ml) => {
+      const key = listingKey(ml);
+      const stock = stocks[stockKey(ml)];
+      const fromBody = body[key] !== undefined ? number(body[key]) : null;
+      const previous = existing ? Math.max(0, Math.round(Number(existing[key]) || 0)) : 0;
+      const listed = fromBody ?? Math.max(previous, stock);
+      return [key, Math.max(listed, stock)];
+    }),
+  );
+
   return {
     id,
     brand,
@@ -60,9 +73,13 @@ export function parseProductBody(body, { existingId } = {}) {
     price_15: number(body.price_15),
     price_100: number(body.price_100),
     stock_2: 0,
-    stock_5: number(body.stock_5),
-    stock_10: number(body.stock_10),
-    stock_15: number(body.stock_15),
-    stock_100: number(body.stock_100),
+    stock_5: stocks.stock_5,
+    stock_10: stocks.stock_10,
+    stock_15: stocks.stock_15,
+    stock_100: stocks.stock_100,
+    listing_5: listings.listing_5,
+    listing_10: listings.listing_10,
+    listing_15: listings.listing_15,
+    listing_100: listings.listing_100,
   };
 }

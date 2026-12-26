@@ -4,13 +4,14 @@ export function stockForSize(product: Product, size: DecantSize): number {
   return Math.max(0, Math.round(product.stock?.[size] ?? 0));
 }
 
-/** Original listing count for a size (remaining + paid sales). */
+/** Original listing count (fixed in admin; does not increase when orders are placed). */
 export function listedCount(product: Product, size: DecantSize): number {
+  const remaining = stockForSize(product, size);
   const fromApi = product.stockListed?.[size];
   if (typeof fromApi === "number" && Number.isFinite(fromApi)) {
-    return Math.max(stockForSize(product, size), Math.round(fromApi));
+    return Math.max(remaining, Math.round(fromApi));
   }
-  return stockForSize(product, size);
+  return remaining;
 }
 
 export function totalStock(product: Product): number {

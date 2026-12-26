@@ -25,6 +25,7 @@ import {
   updateOrderRecord,
 } from "./orders-create.js";
 import { getOrderAnalytics } from "./analytics.js";
+import { reconcileOrderInventory } from "./order-inventory.js";
 import { notifyOrderPlaced } from "./order-email.js";
 import { saveCatalogueRow } from "./catalogue-save.js";
 import { parseProductBody } from "./products-util.js";
@@ -802,8 +803,9 @@ app.post("/admin/products/new", requireAdmin, (request, response) => {
     `INSERT INTO products (
       id, brand, name, category, description, active,
       price_2, price_5, price_10, price_15, price_100,
-      stock_2, stock_5, stock_10, stock_15, stock_100
-    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      stock_2, stock_5, stock_10, stock_15, stock_100,
+      listing_5, listing_10, listing_15, listing_100
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
   ).run(
     parsed.id,
     parsed.brand,
@@ -821,6 +823,10 @@ app.post("/admin/products/new", requireAdmin, (request, response) => {
     parsed.stock_10,
     parsed.stock_15,
     parsed.stock_100,
+    parsed.listing_5,
+    parsed.listing_10,
+    parsed.listing_15,
+    parsed.listing_100,
   );
   publishCatalogue();
   response.redirect("/admin/products?saved=1");
@@ -854,7 +860,8 @@ app.post("/admin/products/:id", requireAdmin, (request, response) => {
     `UPDATE products
      SET brand = ?, name = ?, category = ?, description = ?,
          price_2 = ?, price_5 = ?, price_10 = ?, price_15 = ?, price_100 = ?,
-         stock_2 = ?, stock_5 = ?, stock_10 = ?, stock_15 = ?, stock_100 = ?, active = ?
+         stock_2 = ?, stock_5 = ?, stock_10 = ?, stock_15 = ?, stock_100 = ?,
+         listing_5 = ?, listing_10 = ?, listing_15 = ?, listing_100 = ?, active = ?
      WHERE id = ?`,
   ).run(
     parsed.brand,
@@ -871,6 +878,10 @@ app.post("/admin/products/:id", requireAdmin, (request, response) => {
     parsed.stock_10,
     parsed.stock_15,
     parsed.stock_100,
+    parsed.listing_5,
+    parsed.listing_10,
+    parsed.listing_15,
+    parsed.listing_100,
     parsed.active,
     request.params.id,
   );
@@ -902,6 +913,9 @@ app.post("/admin/website", requireAdmin, (request, response) => {
 app.get("/", (_request, response) => {
   response.redirect("/admin");
 });
+
+reconcileOrderInventory();
+publishCatalogue();
 
 app.listen(port, host, () => {
   console.log(`RAHZAR admin listening on http://${host}:${port}/admin`);

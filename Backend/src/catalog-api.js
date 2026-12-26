@@ -1,5 +1,5 @@
 import { loadPaidUnitsSoldByProductSize } from "./sold-units.js";
-import { DECANT_ML, priceKey } from "./sizes.js";
+import { DECANT_ML, listingKey, priceKey, stockKey } from "./sizes.js";
 import {
   getDeliveryCharge,
   getFreeDeliveryMinSubtotal,
@@ -27,14 +27,17 @@ export function buildCatalogPayload(db) {
       id: row.id,
       sizes: Object.fromEntries(DECANT_ML.map((ml) => [`${ml}ml`, row[priceKey(ml)]])),
       stock: Object.fromEntries(
-        DECANT_ML.map((ml) => [`${ml}ml`, Math.max(0, Math.round(Number(row[`stock_${ml}`]) || 0))]),
+        DECANT_ML.map((ml) => [`${ml}ml`, Math.max(0, Math.round(Number(row[stockKey(ml)]) || 0))]),
       ),
       stockListed: Object.fromEntries(
         DECANT_ML.map((ml) => {
           const size = `${ml}ml`;
-          const remaining = Math.max(0, Math.round(Number(row[`stock_${ml}`]) || 0));
-          const sold = byProductSize.get(`${row.id}\0${size}`) ?? 0;
-          return [size, remaining + sold];
+          const remaining = Math.max(0, Math.round(Number(row[stockKey(ml)]) || 0));
+          const listed = Math.max(
+            remaining,
+            Math.round(Number(row[listingKey(ml)]) || 0),
+          );
+          return [size, listed];
         }),
       ),
       unitsSold: byProduct.get(row.id) ?? 0,

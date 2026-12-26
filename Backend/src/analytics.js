@@ -1,12 +1,11 @@
 import { db } from "./db.js";
-import { STOCK_DEDUCT_SQL } from "./order-status.js";
 import { loadPaidUnitsSoldByProductSize } from "./sold-units.js";
-import { DECANT_ML, stockKey } from "./sizes.js";
+import { DECANT_ML, listingKey, stockKey } from "./sizes.js";
 
 const ACTIVE_STATUSES = ["awaiting_payment", "payment_received", "processing", "shipped"];
 
 const revenueEligible = `status != 'cancelled'`;
-const soldEligible = `o.status IN (${STOCK_DEDUCT_SQL})`;
+const soldEligible = `o.inventory_applied = 1`;
 
 export function getOrderAnalytics() {
   const totals = db
@@ -76,8 +75,8 @@ export function getOrderAnalytics() {
       DECANT_ML.map((ml) => {
         const size = `${ml}ml`;
         const remaining = bySize[size];
-        const sold = byProductSize.get(`${row.id}\0${size}`) ?? 0;
-        return [size, remaining + sold];
+        const listed = Math.max(remaining, Math.round(Number(row[listingKey(ml)]) || 0));
+        return [size, listed];
       }),
     );
     const remaining = DECANT_ML.reduce((sum, ml) => sum + bySize[`${ml}ml`], 0);
