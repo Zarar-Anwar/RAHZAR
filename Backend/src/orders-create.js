@@ -1,8 +1,10 @@
 import { calculateOrderDelivery } from "./order-delivery.js";
 import { db } from "./db.js";
 import {
+  deductStockForLines,
   orderLinesFromDb,
   reserveStockForLines,
+  restoreStockForLines,
   restoreStockForOrder,
   validateStockForLines,
 } from "./stock.js";
@@ -69,15 +71,16 @@ export function createOrderRecord({
     ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
   `);
 
-  const stockCheck = validateStockForLines(lines);
-  if (stockCheck.error) return stockCheck;
+  const shouldReserveStock = nextStatus !== "cancelled";
+  if (shouldReserveStock) {
+    const stockCheck = validateStockForLines(lines);
+    if (stockCheck.error) return stockCheck;
+  }
 
   db.exec("BEGIN");
   try {
-    const stockReserve = reserveStockForLines(lines);
-    if (stockReserve.error) {
-      db.exec("ROLLBACK");
-      return stockReserve;
+    if (shouldReserveStock) {
+      deductStockForLines(lines);
     }
     const result = insertOrder.run(
       reference,
@@ -231,8 +234,23 @@ export function updateOrderRecord(
     ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
   `);
 
+  const wasCancelled = order.status === "cancelled";
+  const nowCancelled = nextStatus === "cancelled";
+  const oldLines = orderLinesFromDb(order.id);
+
   db.exec("BEGIN");
   try {
+    if (!wasCancelled) {
+      restoreStockForLines(oldLines);
+    }
+    if (!nowCancelled) {
+      const stockCheck = validateStockForLines(lines);
+      if (stockCheck.error) {
+        db.exec("ROLLBACK");
+        return stockCheck;
+      }
+      deductStockForLines(lines);
+    }
     updateOrder.run(
       nextStatus,
       name,

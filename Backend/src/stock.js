@@ -25,7 +25,11 @@ export function validateStockForLines(lines) {
       return { error: `Unknown decant size: ${line.size}` };
     }
     const row = getProductStockRow(line.productId);
-    if (!row) continue;
+    if (!row) {
+      return {
+        error: `No stock record for ${line.brand ? `${line.brand} ` : ""}${line.name || line.productId}.`,
+      };
+    }
     const available = getStock(row, ml);
     const qty = Math.floor(Number(line.quantity) || 0);
     if (qty > available) {
@@ -46,7 +50,11 @@ export function applyStockDeltaForLines(lines, direction) {
     const qty = Math.floor(Number(line.quantity) || 0);
     if (qty < 1) continue;
     const row = getProductStockRow(line.productId);
-    if (!row) continue;
+    if (!row) {
+      return {
+        error: `No stock record for ${line.brand ? `${line.brand} ` : ""}${line.name || line.productId}.`,
+      };
+    }
     const key = stockKey(ml);
     const next = Math.max(0, getStock(row, ml) + delta * qty);
     db.prepare(`UPDATE products SET ${key} = ? WHERE id = ?`).run(next, line.productId);
@@ -54,10 +62,15 @@ export function applyStockDeltaForLines(lines, direction) {
   }
 }
 
+export function deductStockForLines(lines) {
+  applyStockDeltaForLines(lines, -1);
+  return { ok: true };
+}
+
 export function reserveStockForLines(lines) {
   const check = validateStockForLines(lines);
   if (check.error) return check;
-  applyStockDeltaForLines(lines, -1);
+  deductStockForLines(lines);
   return { ok: true };
 }
 

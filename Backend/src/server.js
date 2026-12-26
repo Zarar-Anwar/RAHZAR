@@ -524,6 +524,7 @@ app.post("/admin/orders/:reference/edit", requireAdmin, (request, response) => {
       .send(editOrderPage(order, items, ctx.products, ctx.customers, ctx.deliveryCharge, updated.error));
     return;
   }
+  publishCatalogue();
   response.redirect(`/admin/orders/${reference}`);
 });
 
