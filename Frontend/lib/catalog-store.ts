@@ -7,6 +7,7 @@ export type CatalogPatch = {
   id: string;
   sizes: Record<DecantSize, number>;
   stock?: Record<DecantSize, number>;
+  stockListed?: Record<DecantSize, number>;
   unitsSold?: number;
 };
 
@@ -174,6 +175,7 @@ export function applyCatalogFromApi(
         ...product,
         sizes: { ...patch.sizes },
         stock: patch.stock ? { ...patch.stock } : product.stock,
+        stockListed: patch.stockListed ? { ...patch.stockListed } : product.stockListed,
         unitsSold:
           typeof patch.unitsSold === "number" && Number.isFinite(patch.unitsSold)
             ? Math.max(0, Math.round(patch.unitsSold))

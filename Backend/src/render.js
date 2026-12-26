@@ -263,7 +263,7 @@ export function overviewPage(stats, recent) {
     body: `
       <p class="eyebrow">House desk</p>
       <h1>Orders</h1>
-      <p class="muted">Revenue counts non-cancelled orders. <a href="/admin/analytics">Open analytics →</a></p>
+      <p class="muted">Revenue is perfume only (no delivery). Stock drops when you mark <strong>Payment received</strong>. <a href="/admin/analytics">Analytics →</a></p>
       <div class="grid">${cards}</div>
       <h2 style="margin-top:36px">Latest</h2>
       ${orderTable(recent)}
@@ -302,11 +302,16 @@ export function analyticsPage(data) {
   const inventoryRows = data.inventory
     .map((row) => {
       const sizes = ["5ml", "10ml", "15ml", "100ml"]
-        .map((size) => `${size} ${row.bySize[size] ?? 0}`)
+        .map((size) => {
+          const listed = row.bySizeListed[size] ?? row.bySize[size] ?? 0;
+          const left = row.bySize[size] ?? 0;
+          return `${size} ${listed}→${left}`;
+        })
         .join(" · ");
       return `<tr>
         <td>${esc(row.brand)} ${esc(row.name)}${row.active ? "" : " (hidden)"}</td>
         <td>${sizes}</td>
+        <td><strong>${row.listed}</strong></td>
         <td><strong>${row.remaining}</strong></td>
         <td>${row.unitsSold}</td>
       </tr>`;
@@ -318,11 +323,10 @@ export function analyticsPage(data) {
     body: `
       <p class="eyebrow">Performance</p>
       <h1>Analytics</h1>
-      <p class="muted">Live stock updates when orders are placed. Cancelled orders return stock to the shelf.</p>
+      <p class="muted">Revenue excludes delivery. Shelf stock decreases when payment is confirmed; cancelling a paid order returns decants.</p>
       <div class="grid">
-        <article class="card"><span>Total revenue</span><strong>${money(data.revenueTotal)}</strong></article>
-        <article class="card"><span>Perfume subtotal</span><strong>${money(data.perfumeRevenue)}</strong></article>
-        <article class="card"><span>Delivery collected</span><strong>${money(data.deliveryRevenue)}</strong></article>
+        <article class="card"><span>Revenue (perfume)</span><strong>${money(data.revenueTotal)}</strong></article>
+        <article class="card"><span>Delivery collected</span><strong>${money(data.deliveryCollected)}</strong></article>
         <article class="card"><span>Orders</span><strong>${data.orderCount}</strong></article>
         <article class="card"><span>Decants sold</span><strong>${data.unitsSold}</strong></article>
       </div>
@@ -332,9 +336,9 @@ export function analyticsPage(data) {
       <table><thead><tr><th>Decant</th><th>Units sold</th><th>Revenue</th></tr></thead><tbody>${topProductRows || "<tr><td colspan=3>No sales yet</td></tr>"}</tbody></table>
       <h2 style="margin-top:32px">Best-selling sizes</h2>
       <table><thead><tr><th>Line</th><th>Units</th><th>Revenue</th></tr></thead><tbody>${topSizeRows || "<tr><td colspan=3>No sales yet</td></tr>"}</tbody></table>
-      <h2 style="margin-top:32px">Inventory (remaining vs sold)</h2>
+      <h2 style="margin-top:32px">Inventory (listed → remaining)</h2>
       <table>
-        <thead><tr><th>Perfume</th><th>Stock by size</th><th>Remaining</th><th>Sold (all time)</th></tr></thead>
+        <thead><tr><th>Perfume</th><th>By size (listed→left)</th><th>Listed total</th><th>Left</th><th>Sold (paid)</th></tr></thead>
         <tbody>${inventoryRows}</tbody>
       </table>
     `,

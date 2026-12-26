@@ -1,9 +1,9 @@
 import { calculateOrderDelivery } from "./order-delivery.js";
 import { db } from "./db.js";
+import { statusDeductsStock } from "./order-status.js";
 import {
   deductStockForLines,
   orderLinesFromDb,
-  reserveStockForLines,
   restoreStockForLines,
   restoreStockForOrder,
   validateStockForLines,
@@ -71,15 +71,14 @@ export function createOrderRecord({
     ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
   `);
 
-  const shouldReserveStock = nextStatus !== "cancelled";
-  if (shouldReserveStock) {
+  if (nextStatus !== "cancelled") {
     const stockCheck = validateStockForLines(lines);
     if (stockCheck.error) return stockCheck;
   }
 
   db.exec("BEGIN");
   try {
-    if (shouldReserveStock) {
+    if (statusDeductsStock(nextStatus)) {
       deductStockForLines(lines);
     }
     const result = insertOrder.run(
@@ -234,21 +233,23 @@ export function updateOrderRecord(
     ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
   `);
 
-  const wasCancelled = order.status === "cancelled";
-  const nowCancelled = nextStatus === "cancelled";
+  const wasDeducted = statusDeductsStock(order.status);
+  const willDeduct = statusDeductsStock(nextStatus);
   const oldLines = orderLinesFromDb(order.id);
 
   db.exec("BEGIN");
   try {
-    if (!wasCancelled) {
+    if (wasDeducted) {
       restoreStockForLines(oldLines);
     }
-    if (!nowCancelled) {
-      const stockCheck = validateStockForLines(lines);
+    if (nextStatus !== "cancelled") {
+      const stockCheck = validateStockForLines(lines, { excludeOrderId: order.id });
       if (stockCheck.error) {
         db.exec("ROLLBACK");
         return stockCheck;
       }
+    }
+    if (willDeduct) {
       deductStockForLines(lines);
     }
     updateOrder.run(
@@ -293,7 +294,7 @@ export function updateOrderRecord(
 export function deleteOrderRecord(reference) {
   const order = db.prepare("SELECT id, status FROM orders WHERE reference = ?").get(reference);
   if (!order) return { error: "That order was not found." };
-  if (order.status !== "cancelled") {
+  if (statusDeductsStock(order.status)) {
     restoreStockForOrder(order.id);
   }
   db.prepare("DELETE FROM orders WHERE id = ?").run(order.id);
@@ -304,20 +305,18 @@ export function setOrderStatus(reference, nextStatus) {
   const order = db.prepare("SELECT id, status FROM orders WHERE reference = ?").get(reference);
   if (!order) return { error: "That order was not found." };
   const allowed = ALLOWED_STATUS.has(nextStatus) ? nextStatus : order.status;
-  const wasCancelled = order.status === "cancelled";
-  const nowCancelled = allowed === "cancelled";
-  if (!wasCancelled && nowCancelled) {
+  const wasDeducted = statusDeductsStock(order.status);
+  const willDeduct = statusDeductsStock(allowed);
+
+  if (wasDeducted && !willDeduct) {
     restoreStockForOrder(order.id);
-  } else if (wasCancelled && !nowCancelled) {
-    const lines = orderLinesFromDb(order.id).map((line) => ({
-      productId: line.productId,
-      size: line.size,
-      quantity: line.quantity,
-    }));
-    const stockCheck = validateStockForLines(lines);
+  } else if (!wasDeducted && willDeduct) {
+    const lines = orderLinesFromDb(order.id);
+    const stockCheck = validateStockForLines(lines, { excludeOrderId: order.id });
     if (stockCheck.error) return stockCheck;
-    reserveStockForLines(lines);
+    deductStockForLines(lines);
   }
+
   db.prepare("UPDATE orders SET status = ? WHERE id = ?").run(allowed, order.id);
   return { ok: true, status: allowed };
 }

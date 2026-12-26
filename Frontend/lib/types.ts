@@ -18,6 +18,8 @@ export type Product = {
   featured: boolean;
   sizes: Record<DecantSize, number>;
   stock?: Record<DecantSize, number>;
+  /** Original listing count per size (remaining + paid sales). */
+  stockListed?: Record<DecantSize, number>;
   unitsSold?: number;
 };
 

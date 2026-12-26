@@ -1,3 +1,4 @@
+import { loadPaidUnitsSoldByProductSize } from "./sold-units.js";
 import { DECANT_ML, priceKey } from "./sizes.js";
 import {
   getDeliveryCharge,
@@ -9,16 +10,7 @@ import {
 
 export function buildCatalogPayload(db) {
   const rows = db.prepare("SELECT * FROM products WHERE active = 1 ORDER BY name").all();
-  const soldRows = db
-    .prepare(
-      `SELECT oi.product_id, COALESCE(SUM(oi.quantity), 0) AS sold
-       FROM order_items oi
-       JOIN orders o ON o.id = oi.order_id
-       WHERE o.status != 'cancelled' AND oi.product_id != 'custom'
-       GROUP BY oi.product_id`,
-    )
-    .all();
-  const unitsSoldById = Object.fromEntries(soldRows.map((row) => [row.product_id, row.sold]));
+  const { byProduct, byProductSize } = loadPaidUnitsSoldByProductSize();
   const business = readBusiness();
   return {
     updatedAt: new Date().toISOString(),
@@ -37,7 +29,15 @@ export function buildCatalogPayload(db) {
       stock: Object.fromEntries(
         DECANT_ML.map((ml) => [`${ml}ml`, Math.max(0, Math.round(Number(row[`stock_${ml}`]) || 0))]),
       ),
-      unitsSold: unitsSoldById[row.id] ?? 0,
+      stockListed: Object.fromEntries(
+        DECANT_ML.map((ml) => {
+          const size = `${ml}ml`;
+          const remaining = Math.max(0, Math.round(Number(row[`stock_${ml}`]) || 0));
+          const sold = byProductSize.get(`${row.id}\0${size}`) ?? 0;
+          return [size, remaining + sold];
+        }),
+      ),
+      unitsSold: byProduct.get(row.id) ?? 0,
     })),
   };
 }

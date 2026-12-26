@@ -4,20 +4,32 @@ export function stockForSize(product: Product, size: DecantSize): number {
   return Math.max(0, Math.round(product.stock?.[size] ?? 0));
 }
 
+/** Original listing count for a size (remaining + paid sales). */
+export function listedCount(product: Product, size: DecantSize): number {
+  const fromApi = product.stockListed?.[size];
+  if (typeof fromApi === "number" && Number.isFinite(fromApi)) {
+    return Math.max(stockForSize(product, size), Math.round(fromApi));
+  }
+  return stockForSize(product, size);
+}
+
 export function totalStock(product: Product): number {
   return DECANT_SIZES.reduce((sum, size) => sum + stockForSize(product, size), 0);
 }
 
-export function stockCaption(count: number): string {
-  if (count <= 0) return "Out of stock";
-  if (count === 1) return "1 left";
-  if (count <= 3) return `${count} left`;
-  return `${count} in stock`;
+export function totalListed(product: Product): number {
+  return DECANT_SIZES.reduce((sum, size) => sum + listedCount(product, size), 0);
 }
 
-export function soldCaption(unitsSold: number | undefined): string | null {
-  const sold = Math.max(0, Math.round(unitsSold ?? 0));
-  if (sold <= 0) return null;
-  if (sold === 1) return "1 decant sold";
-  return `${sold} decants sold`;
+export function listedStockBlock(product: Product, size?: DecantSize | null) {
+  if (size) {
+    return {
+      listed: listedCount(product, size),
+      remaining: stockForSize(product, size),
+    };
+  }
+  return {
+    listed: totalListed(product),
+    remaining: totalStock(product),
+  };
 }

@@ -7,7 +7,7 @@ import { useCatalog, useLiveProduct } from "@/context/CatalogProvider";
 import { getUseOriginalProductImages } from "@/lib/catalog-store";
 import { productImageFitClass } from "@/lib/product-images";
 import { DECANT_SIZES, type DecantSize, type Product } from "@/lib/types";
-import { soldCaption, stockCaption, stockForSize, totalStock } from "@/lib/inventory";
+import { listedStockBlock, stockForSize } from "@/lib/inventory";
 import { formatPkr, fromPrice } from "@/lib/pricing";
 
 export function ProductCard({ product: base }: { product: Product }) {
@@ -18,8 +18,7 @@ export function ProductCard({ product: base }: { product: Product }) {
   const [size, setSize] = useState<DecantSize | null>(null);
   const [needsSize, setNeedsSize] = useState(false);
 
-  const remaining = totalStock(product);
-  const soldLine = soldCaption(product.unitsSold);
+  const inventory = listedStockBlock(product, size);
 
   function addToCart() {
     if (!size) {
@@ -56,10 +55,12 @@ export function ProductCard({ product: base }: { product: Product }) {
         <p className="mt-3 text-base font-medium text-gold">
           {size ? formatPkr(product.sizes[size]) : `From ${formatPkr(fromPrice(product))}`}
         </p>
-        <p className="mt-1 text-xs tracking-wide text-ink/55">
-          {stockCaption(remaining)}
-          {soldLine ? <span className="text-ink/40"> · {soldLine}</span> : null}
-        </p>
+        <div className="mt-2 text-center sm:text-left">
+          <p className="text-lg font-semibold tabular-nums text-ink">{inventory.listed}</p>
+          <p className="text-xs tracking-wide text-ink/55">
+            {inventory.remaining <= 0 ? "Sold out" : `${inventory.remaining} left`}
+          </p>
+        </div>
 
         <fieldset className="mt-4">
           <legend className="text-[11px] uppercase tracking-[0.18em] text-ink/55">
@@ -68,6 +69,7 @@ export function ProductCard({ product: base }: { product: Product }) {
           <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-4">
             {DECANT_SIZES.map((option) => {
               const selected = size === option;
+              const block = listedStockBlock(product, option);
               const left = stockForSize(product, option);
               const soldOut = left < 1;
               return (
@@ -84,7 +86,12 @@ export function ProductCard({ product: base }: { product: Product }) {
                 >
                   <span className="block">{option}</span>
                   <span className="block">{formatPkr(product.sizes[option])}</span>
-                  <span className="block text-[10px] opacity-80">{soldOut ? "Sold out" : `${left} left`}</span>
+                  <span className="block text-[10px] font-semibold tabular-nums opacity-90">
+                    {block.listed}
+                  </span>
+                  <span className="block text-[10px] opacity-80">
+                    {soldOut ? "Sold out" : `${block.remaining} left`}
+                  </span>
                 </button>
               );
             })}
@@ -102,9 +109,9 @@ export function ProductCard({ product: base }: { product: Product }) {
             type="button"
             onClick={addToCart}
             className="btn-gold flex-1 px-3"
-            disabled={remaining < 1}
+            disabled={inventory.remaining < 1}
           >
-            {remaining < 1 ? "Sold out" : "Add to Cart"}
+            {inventory.remaining < 1 ? "Sold out" : "Add to Cart"}
           </button>
         </div>
       </div>
