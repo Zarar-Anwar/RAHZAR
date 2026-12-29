@@ -16,7 +16,7 @@ export function HomeFeatured() {
             <p className="eyebrow">Best selling perfumes</p>
             <h2 className="title-serif mt-4 text-[clamp(2.25rem,8vw,3rem)]">RAHZAR perfume decants</h2>
             <p className="section-intro mt-3">
-              Original favourites from 5ml perfume decants up to a full 100ml bottle.
+              Hand-filled from sealed bottles — black RAHZAR packaging from 5ml decants to 100ml.
             </p>
           </div>
           <Link href="/shop" className="btn-line px-5 py-2.5 text-[10px]">

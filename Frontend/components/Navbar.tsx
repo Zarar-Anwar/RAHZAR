@@ -9,6 +9,7 @@ import { useCart } from "@/context/CartProvider";
 
 const links = [
   { href: "/", label: "Home" },
+  { href: "/#rahzar-collection", label: "Collection" },
   { href: "/shop", label: "Shop" },
   { href: "/about", label: "About Us" },
   { href: "/contact", label: "Contact" },
@@ -16,6 +17,7 @@ const links = [
 
 function isActive(pathname: string, href: string) {
   if (href === "/") return pathname === "/";
+  if (href.startsWith("/#")) return pathname === "/";
   if (href === "/shop") {
     return pathname.startsWith("/shop") || pathname.startsWith("/product");
   }

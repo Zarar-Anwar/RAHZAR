@@ -4,7 +4,7 @@ import { JsonLd } from "@/components/JsonLd";
 import { PageIntro } from "@/components/PageIntro";
 import { SocialLinks } from "@/components/SocialLinks";
 import { siteConfig } from "@/config/site";
-import { breadcrumbJsonLd, pageMetadata } from "@/lib/seo";
+import { breadcrumbJsonLd, pageMetadata, storeJsonLd } from "@/lib/seo";
 import { whatsappHref } from "@/lib/whatsapp";
 
 export const metadata: Metadata = pageMetadata({
@@ -42,10 +42,13 @@ export default function ContactPage() {
   return (
     <>
       <JsonLd
-        data={breadcrumbJsonLd([
-          { name: "RAHZAR Perfumes", path: "/" },
-          { name: "Contact", path: "/contact" },
-        ])}
+        data={[
+          breadcrumbJsonLd([
+            { name: "RAHZAR Perfumes", path: "/" },
+            { name: "Contact", path: "/contact" },
+          ]),
+          storeJsonLd(),
+        ]}
       />
       <PageIntro
         eyebrow="Talk to the house"

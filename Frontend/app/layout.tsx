@@ -14,6 +14,8 @@ import {
   BRAND_HERO_IMAGE,
   defaultDescription,
   defaultTitle,
+  brandJsonLd,
+  decentCollectionJsonLd,
   organizationJsonLd,
   SITE_NAME,
   SITE_URL,
@@ -86,14 +88,19 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       className={`${outfit.variable} ${cormorant.variable} h-full antialiased`}
     >
       <body className="flex min-h-full flex-col">
-        <JsonLd data={[organizationJsonLd(), websiteJsonLd()]} />
+        <JsonLd data={[organizationJsonLd(), brandJsonLd(), decentCollectionJsonLd(), websiteJsonLd()]} />
+        <a href="#main-content" className="skip-link">
+          Skip to content
+        </a>
         <GoogleTag />
         <CatalogProvider>
           <ReviewsProvider>
             <CartProvider>
               <Navbar />
               <MaintenanceNotice />
-              <main className="flex-1">{children}</main>
+              <main id="main-content" className="flex-1">
+                {children}
+              </main>
               <Footer />
               <ChatbotWidget />
             </CartProvider>

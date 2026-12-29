@@ -5,6 +5,7 @@ import { BrandMarquee } from "@/components/BrandMarquee";
 import { HomeFeatured } from "@/components/HomeFeatured";
 import { HomeJourney } from "@/components/HomeJourney";
 import { HomeCollections } from "@/components/HomeCollections";
+import { HomeBlackCollection } from "@/components/HomeBlackCollection";
 import { HomeProof } from "@/components/HomeProof";
 import { JsonLd } from "@/components/JsonLd";
 import { products } from "@/data/products";
@@ -14,10 +15,14 @@ import {
   catalogPerfumeNames,
   defaultDescription,
   defaultTitle,
+  brandJsonLd,
+  decentCollectionJsonLd,
   faqJsonLd,
+  homePageKeywords,
   homepageJsonLd,
   itemListJsonLd,
   pageMetadata,
+  RAHZAR_DECENT_COLLECTION,
   storeJsonLd,
 } from "@/lib/seo";
 
@@ -27,6 +32,7 @@ export const metadata: Metadata = {
     description: defaultDescription,
     path: "/",
     image: BRAND_HERO_IMAGE,
+    keywords: homePageKeywords,
   }),
   title: { absolute: defaultTitle },
 };
@@ -77,6 +83,10 @@ const faqs = [
     question: "Does RAHZAR deliver perfumes across Pakistan?",
     answer: "Yes. RAHZAR Perfumes delivers perfume orders nationwide in Pakistan.",
   },
+  {
+    question: `What is the ${RAHZAR_DECENT_COLLECTION}?`,
+    answer: `The ${RAHZAR_DECENT_COLLECTION} is RAHZAR Fine Fragrances signature line of matte-black, gold-foil perfume decants poured from original bottles in Pakistan.`,
+  },
 ] as const;
 
 export default function HomePage() {
@@ -85,6 +95,8 @@ export default function HomePage() {
       <JsonLd
         data={[
           homepageJsonLd(),
+          brandJsonLd(),
+          decentCollectionJsonLd(),
           storeJsonLd(),
           itemListJsonLd(products, "/"),
           faqJsonLd([...faqs]),
@@ -139,13 +151,15 @@ export default function HomePage() {
               />
             </div>
             <figcaption className="mt-4 text-center text-[11px] leading-6 tracking-[0.12em] text-ink/55 uppercase lg:text-left">
-              RAHZAR perfume collection · original decants in Pakistan
+              {RAHZAR_DECENT_COLLECTION} · black &amp; gold decants · Pakistan
             </figcaption>
           </figure>
         </div>
       </section>
 
       <BrandMarquee />
+
+      <HomeBlackCollection />
 
       <section
         id="collections"

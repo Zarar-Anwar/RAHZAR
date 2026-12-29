@@ -9,7 +9,7 @@ export const siteConfig = {
   /** Set to a public path such as "/logo/rahazar.svg" when the logo file is ready. */
   logo: "",
   description:
-    "RAHZAR Perfumes sells original perfume decants in Pakistan, including Lattafa, Afnan, Rasasi, and Ahmed Al Maghribi fragrances.",
+    "RAHZAR Perfumes sells the RAHZAR Decent Collection — original perfume decants in black and gold packaging across Pakistan.",
   deliveryCharge:
     typeof business.deliveryCharge === "number" && business.deliveryCharge >= 0
       ? Math.round(business.deliveryCharge)

@@ -8,11 +8,28 @@ export const SITE_NAME = "RAHZAR Perfumes";
 
 export const BRAND_HERO_IMAGE = "/images/brand/rahzar-perfume-collection.jpg";
 export const BRAND_HERO_ALT =
-  "RAHZAR Fine Fragrances original perfume decant collection in Pakistan: Afnan 9PM, Lattafa The Kingdom, Lattafa Yara, Rasasi Hawas Ice, Ahmed Al Maghribi Kaaf, and Lattafa Khamrah Qahwa.";
+  "RAHZAR Fine Fragrances black and gold perfume decant collection in Pakistan: Afnan 9PM, Lattafa The Kingdom, Lattafa Yara, Rasasi Hawas Ice, Ahmed Al Maghribi Kaaf, and Lattafa Khamrah Qahwa.";
+
+/** Branded name on RAHZAR matte-black decant packaging */
+export const RAHZAR_DECENT_COLLECTION = "RAHZAR Decent Collection";
 
 export const defaultTitle = "RAHZAR Perfumes | Original Perfume Decants in Pakistan";
 export const defaultDescription =
-  "Shop RAHZAR Perfumes online in Pakistan. Original perfume decants from Afnan 9PM, Rasasi Hawas Ice, Lattafa Yara, Lattafa The Kingdom, Lattafa Khamrah Qahwa, and Ahmed Al Maghribi Kaaf in 5ml, 10ml, 15ml, and 100ml with nationwide delivery.";
+  "Shop RAHZAR Perfumes online in Pakistan. The RAHZAR Decent Collection pours original Afnan 9PM, Rasasi Hawas Ice, Lattafa Yara, The Kingdom, Khamrah Qahwa, and Ahmed Al Maghribi Kaaf into black and gold decants in 5ml, 10ml, 15ml, and 100ml with nationwide delivery.";
+
+/** SEO for the signature black & gold RAHZAR packaging (white-hat brand terms, not hidden text). */
+export const blackCollectionKeywords = [
+  "RAHZAR Decent Collection",
+  "RAHZAR black perfume box",
+  "RAHZAR black decant collection",
+  "RAHZAR Fine Fragrances",
+  "black and gold perfume decants",
+  "RAHZAR perfume packaging Pakistan",
+  "matte black perfume decants",
+  "gold foil perfume decants",
+  "Arabian perfume decants Pakistan",
+  "luxury perfume decants Pakistan",
+];
 
 export const catalogPerfumeNames = [
   "Afnan 9PM",
@@ -47,6 +64,22 @@ export const siteKeywords = [
   "Hawas Ice perfume",
   "Ahmed Al Maghribi Kaaf",
   "Kaaf perfume",
+  ...blackCollectionKeywords,
+];
+
+export const homePageKeywords = [
+  ...siteKeywords,
+  "RAHZAR perfume shop",
+  "order perfume on WhatsApp Pakistan",
+  "perfume gift Pakistan",
+];
+
+export const shopPageKeywords = [
+  ...siteKeywords,
+  "shop RAHZAR perfumes",
+  "buy perfume decant online",
+  "men perfume decants Pakistan",
+  "women perfume decants Pakistan",
 ];
 
 export function absoluteUrl(path = "/") {
@@ -59,6 +92,9 @@ export function brandImageObject(name = BRAND_HERO_ALT) {
     "@type": "ImageObject" as const,
     url: absoluteUrl(BRAND_HERO_IMAGE),
     contentUrl: absoluteUrl(BRAND_HERO_IMAGE),
+    width: 1024,
+    height: 1024,
+    encodingFormat: "image/jpeg",
     name,
     caption: name,
     representativeOfPage: true,
@@ -114,7 +150,13 @@ export function organizationJsonLd() {
     "@type": "Organization",
     "@id": `${SITE_URL}/#organization`,
     name: SITE_NAME,
-    alternateName: ["RAHZAR", "RAHZAR perfume", "RAHZAR Fine Fragrances"],
+    alternateName: [
+      "RAHZAR",
+      "RAHZAR perfume",
+      "RAHZAR Fine Fragrances",
+      RAHZAR_DECENT_COLLECTION,
+    ],
+    slogan: "Fine Fragrances · Original perfume decants in Pakistan",
     url: SITE_URL,
     logo: brandImageObject("RAHZAR Perfumes logo and fragrance collection"),
     image: absoluteUrl(BRAND_HERO_IMAGE),
@@ -170,6 +212,36 @@ export function homepageJsonLd() {
   };
 }
 
+export function brandJsonLd() {
+  return {
+    "@context": "https://schema.org",
+    "@type": "Brand",
+    "@id": `${SITE_URL}/#brand`,
+    name: "RAHZAR",
+    alternateName: ["RAHZAR Fine Fragrances", RAHZAR_DECENT_COLLECTION, SITE_NAME],
+    description:
+      "RAHZAR is a Pakistan perfume house known for matte-black and gold decant packaging and original Arabian fragrance pours.",
+    logo: brandImageObject("RAHZAR brand logo and black perfume decant collection"),
+    url: SITE_URL,
+  };
+}
+
+export function decentCollectionJsonLd() {
+  return {
+    "@context": "https://schema.org",
+    "@type": "ProductCollection",
+    "@id": `${SITE_URL}/#decent-collection`,
+    name: RAHZAR_DECENT_COLLECTION,
+    alternateName: "RAHZAR black and gold perfume decant collection",
+    description:
+      "The RAHZAR Decent Collection includes original perfume decants in signature black packaging with gold foil labels.",
+    url: absoluteUrl("/shop"),
+    image: brandImageObject(),
+    brand: { "@id": `${SITE_URL}/#brand` },
+    isPartOf: { "@id": `${SITE_URL}/#store` },
+  };
+}
+
 export function storeJsonLd() {
   return {
     "@context": "https://schema.org",
@@ -199,17 +271,16 @@ export function productJsonLd(product: Product) {
     image: absoluteUrl(product.imageOriginal || product.image),
     brand: { "@type": "Brand", name: product.brand },
     manufacturer: { "@type": "Brand", name: product.brand },
+    isPartOf: { "@id": `${SITE_URL}/#decent-collection` },
+    additionalProperty: {
+      "@type": "PropertyValue",
+      name: "RAHZAR packaging",
+      value: RAHZAR_DECENT_COLLECTION,
+    },
     sku: product.id,
     mpn: product.id,
     category: `${product.category} perfume`,
-    keywords: [
-      "RAHZAR",
-      "RAHZAR Perfumes",
-      productName,
-      `${product.name} perfume`,
-      `${product.brand} perfume decant`,
-      "perfume decants Pakistan",
-    ].join(", "),
+    keywords: productKeywords(product).join(", "),
     offers: {
       "@type": "AggregateOffer",
       priceCurrency: "PKR",
@@ -277,10 +348,12 @@ export function productKeywords(product: Product) {
   return [
     "RAHZAR",
     "RAHZAR Perfumes",
+    RAHZAR_DECENT_COLLECTION,
     `${product.brand} ${product.name}`,
     `${product.brand} ${product.name} perfume`,
     `${product.name} perfume decant`,
     `${product.brand} perfume Pakistan`,
+    "RAHZAR black decant",
     "perfume decants Pakistan",
     "original perfume decant",
   ];

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { Logo } from "@/components/Logo";
 import { SocialLinks } from "@/components/SocialLinks";
 import { siteConfig } from "@/config/site";
+import { products } from "@/data/products";
 import { useCatalog } from "@/context/CatalogProvider";
 import {
   getDeliveryCharge,
@@ -33,7 +34,7 @@ export function Footer() {
   return (
     <footer className="mt-auto border-t border-gold/30 bg-gradient-to-b from-ivory/90 via-soft/70 to-blush/50">
       <div className="gold-rule mx-auto max-w-6xl opacity-60" />
-      <div className="mx-auto grid w-full max-w-6xl gap-10 px-4 py-14 sm:px-5 md:grid-cols-[1.4fr_1fr_1fr] md:px-8">
+      <div className="mx-auto grid w-full max-w-6xl gap-10 px-4 py-14 sm:px-5 md:grid-cols-2 lg:grid-cols-[1.2fr_1fr_1fr_1fr] md:px-8">
         <div>
           <Logo />
           <p className="mt-5 max-w-sm text-sm leading-7 text-ink/70">
@@ -58,6 +59,21 @@ export function Footer() {
                   className="text-sm text-ink/75 transition duration-300 hover:text-gold"
                 >
                   {link.label}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </div>
+        <div>
+          <p className="eyebrow">Perfumes</p>
+          <ul className="mt-4 max-h-48 space-y-2 overflow-y-auto pr-1">
+            {products.map((product) => (
+              <li key={product.id}>
+                <Link
+                  href={`/product/${product.slug}`}
+                  className="text-sm text-ink/75 transition duration-300 hover:text-gold"
+                >
+                  {product.brand} {product.name}
                 </Link>
               </li>
             ))}

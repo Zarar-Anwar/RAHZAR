@@ -129,6 +129,41 @@ body::before {
     image-rendering: auto;
   }
 
+  .black-collection-band {
+    @apply relative overflow-hidden;
+    background:
+      radial-gradient(ellipse 90% 70% at 0% 50%, rgba(154, 107, 40, 0.18), transparent 55%),
+      radial-gradient(ellipse 70% 50% at 100% 20%, rgba(232, 200, 130, 0.12), transparent 50%),
+      linear-gradient(168deg, #16120e 0%, #1a1410 40%, #221a14 100%);
+  }
+
+  .eyebrow-light {
+    @apply text-[11px] font-semibold uppercase tracking-[0.34em] text-gold-light;
+  }
+
+  .eyebrow-light::before {
+    content: "";
+    display: inline-block;
+    width: 1.75rem;
+    height: 1px;
+    margin-right: 0.65rem;
+    vertical-align: middle;
+    background: linear-gradient(90deg, transparent, #e8c882, transparent);
+  }
+
+  .black-collection-frame {
+    @apply overflow-hidden rounded-sm border border-gold/45 p-2 shadow-[0_20px_50px_rgba(0,0,0,0.45)] sm:p-3;
+    background: linear-gradient(145deg, #2a2218 0%, #1a1410 100%);
+  }
+
+  .black-collection-link {
+    @apply flex min-h-11 items-center rounded-sm border border-gold/25 bg-white/[0.04] px-4 py-2.5 text-sm transition duration-300 hover:border-gold/55 hover:bg-white/[0.07];
+  }
+
+  .skip-link {
+    @apply fixed top-3 left-3 z-[100] -translate-y-[200%] rounded-sm bg-gold px-4 py-2 text-[11px] font-semibold uppercase tracking-[0.16em] text-matte shadow-lg transition focus:translate-y-0 focus:outline focus:outline-2 focus:outline-offset-2 focus:outline-gold-light;
+  }
+
   .page-hero-band::after {
     content: "";
     position: absolute;
