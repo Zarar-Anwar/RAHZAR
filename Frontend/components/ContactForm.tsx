@@ -15,22 +15,23 @@ const empty: FormState = { name: "", email: "", message: "" };
 export function ContactForm() {
   const [form, setForm] = useState<FormState>(empty);
   const [error, setError] = useState("");
-  const [ready, setReady] = useState(false);
 
   function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (form.name.trim().length < 2 || !form.email.includes("@") || form.message.trim().length < 8) {
-      setReady(false);
       setError("Enter your name, a valid email, and a short message.");
       return;
     }
     setError("");
-    setReady(true);
+    const whatsapp = whatsappHref(
+      `Hello RAHZAR, my name is ${form.name.trim()}. Email: ${form.email.trim()}. ${form.message.trim()}`,
+    );
+    if (!whatsapp) {
+      setError("WhatsApp is not available right now. Please use the number on this page.");
+      return;
+    }
+    window.open(whatsapp, "_blank", "noopener,noreferrer");
   }
-
-  const whatsapp = whatsappHref(
-    `Hello RAHZAR, my name is ${form.name.trim()}. ${form.message.trim()}`,
-  );
 
   return (
     <form onSubmit={submit} noValidate className="surface-panel space-y-5 p-6 sm:p-7">
@@ -67,23 +68,8 @@ export function ContactForm() {
       </label>
       {error ? <p className="text-sm text-danger">{error}</p> : null}
       <button type="submit" className="btn-gold">
-        Prepare message
+        {siteConfig.whatsappNumber ? "Send on WhatsApp" : "Send message"}
       </button>
-      {ready ? (
-        <div className="border border-gold/25 p-4 text-sm leading-7 text-ink/75">
-          <p>
-            This form is not connected to a server yet, so the message stays on this page.
-            {siteConfig.whatsappNumber
-              ? " Continue the conversation on WhatsApp."
-              : " Add a WhatsApp number in config/business.json, or send it once that chat is ready."}
-          </p>
-          {whatsapp ? (
-            <a href={whatsapp} target="_blank" rel="noopener noreferrer" className="btn-line mt-4">
-              Open WhatsApp
-            </a>
-          ) : null}
-        </div>
-      ) : null}
     </form>
   );
 }

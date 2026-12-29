@@ -4,12 +4,12 @@ import business from "@/config/business.json";
  * House settings. Bank account and contact links live in config/business.json.
  */
 export const siteConfig = {
-  name: "RAHZAR",
+  name: "RAHZAR Perfumes",
   copyrightYear: 2026,
   /** Set to a public path such as "/logo/rahazar.svg" when the logo file is ready. */
   logo: "",
   description:
-    "RAHZAR is where fragrance meets elegance. Carefully selected original fragrances, presented in premium decant sizes.",
+    "RAHZAR Perfumes sells original perfume decants in Pakistan, including Lattafa, Afnan, Rasasi, and Ahmed Al Maghribi fragrances.",
   deliveryCharge:
     typeof business.deliveryCharge === "number" && business.deliveryCharge >= 0
       ? Math.round(business.deliveryCharge)

@@ -25,28 +25,28 @@
       "brand": "Afnan",
       "category": "men",
       "audience": "Men",
-      "description": "Decanted from sealed original branded perfume",
+      "description": "Afnan 9PM original perfume from RAHZAR. A men's fragrance poured from a sealed bottle into 5ml, 10ml, 15ml, or a full 100ml perfume.",
       "fragranceNotes": null,
       "sizes": [
         {
           "ml": 5,
-          "pricePKR": 5,
-          "stock": 3
+          "pricePKR": 700,
+          "stock": 10
         },
         {
           "ml": 10,
-          "pricePKR": 0,
-          "stock": 3
+          "pricePKR": 1300,
+          "stock": 10
         },
         {
           "ml": 15,
-          "pricePKR": 0,
-          "stock": 3
+          "pricePKR": 2200,
+          "stock": 10
         },
         {
           "ml": 100,
-          "pricePKR": 0,
-          "stock": 0
+          "pricePKR": 8900,
+          "stock": 10
         }
       ],
       "totalStock": 9,

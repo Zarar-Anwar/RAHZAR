@@ -1,79 +1,148 @@
-import { ChevronDown, Droplets, Gem, Package, ShieldCheck } from "lucide-react";
+import { Droplets, Gem, Package, ShieldCheck } from "lucide-react";
+import type { Metadata } from "next";
 import Link from "next/link";
 import { BrandMarquee } from "@/components/BrandMarquee";
 import { HomeFeatured } from "@/components/HomeFeatured";
 import { HomeJourney } from "@/components/HomeJourney";
 import { HomeCollections } from "@/components/HomeCollections";
 import { HomeProof } from "@/components/HomeProof";
+import { JsonLd } from "@/components/JsonLd";
+import { products } from "@/data/products";
+import {
+  BRAND_HERO_ALT,
+  BRAND_HERO_IMAGE,
+  catalogPerfumeNames,
+  defaultDescription,
+  defaultTitle,
+  faqJsonLd,
+  homepageJsonLd,
+  itemListJsonLd,
+  pageMetadata,
+  storeJsonLd,
+} from "@/lib/seo";
+
+export const metadata: Metadata = {
+  ...pageMetadata({
+    title: "Original Perfume Decants in Pakistan",
+    description: defaultDescription,
+    path: "/",
+    image: BRAND_HERO_IMAGE,
+  }),
+  title: { absolute: defaultTitle },
+};
 
 const reasons = [
   {
     title: "Authentic Original Fragrances",
-    text: "Decants drawn from original fragrances of renowned perfume houses.",
+    text: "Every RAHZAR decant is poured from a sealed original bottle of Lattafa, Afnan, Rasasi, or Ahmed Al Maghribi.",
     icon: ShieldCheck,
   },
   {
-    title: "Carefully Prepared Decants",
-    text: "Decants from 5ml to 15ml, plus full 100ml when you want the bottle.",
+    title: "Decants from 5ml to 100ml",
+    text: "Try a perfume in 5ml, 10ml, or 15ml, or order the full 100ml bottle when you already know the scent.",
     icon: Droplets,
   },
   {
-    title: "Premium Packaging",
-    text: "Quiet materials, gold accents, and a finish meant to be kept.",
+    title: "Packed for gifting",
+    text: "Each perfume order is prepared by hand and packed so the decant arrives clean and ready to wear.",
     icon: Package,
   },
   {
-    title: "Affordable Luxury",
-    text: "Signature scents in sizes that are easier to discover and wear.",
+    title: "Perfume without the full-bottle price",
+    text: "Discover Arabian signatures in sizes that cost less than a full bottle.",
     icon: Gem,
+  },
+] as const;
+
+const faqs = [
+  {
+    question: "Are RAHZAR perfumes original?",
+    answer:
+      "Yes. RAHZAR Perfumes pours every decant from a sealed original bottle of Lattafa, Afnan, Rasasi, or Ahmed Al Maghribi.",
+  },
+  {
+    question: "Which perfumes does RAHZAR sell?",
+    answer: `RAHZAR sells original perfume decants including ${catalogPerfumeNames.join(", ")}.`,
+  },
+  {
+    question: "Which perfume sizes does RAHZAR sell?",
+    answer: "RAHZAR sells perfume decants in 5ml, 10ml, and 15ml, plus full 100ml bottles.",
+  },
+  {
+    question: "How do I order a perfume from RAHZAR?",
+    answer:
+      "Choose a perfume and size, place the order, transfer payment, then send the screenshot on WhatsApp. RAHZAR confirms every order by hand.",
+  },
+  {
+    question: "Does RAHZAR deliver perfumes across Pakistan?",
+    answer: "Yes. RAHZAR Perfumes delivers perfume orders nationwide in Pakistan.",
   },
 ] as const;
 
 export default function HomePage() {
   return (
     <>
-      <section className="relative flex min-h-[100svh] items-center overflow-hidden">
-        <img
-          src="/images/hero.svg"
-          alt=""
-          className="absolute inset-0 h-full w-full scale-105 object-cover"
-        />
-        <div
-          className="hero-orb absolute -top-24 right-[8%] h-72 w-72 rounded-full bg-[radial-gradient(circle,rgba(232,200,130,0.55),transparent_68%)] blur-2xl"
-          aria-hidden
-        />
-        <div
-          className="hero-orb absolute bottom-10 left-[5%] h-56 w-56 rounded-full bg-[radial-gradient(circle,rgba(236,212,188,0.65),transparent_70%)] blur-xl"
-          style={{ animationDelay: "-3s" }}
-          aria-hidden
-        />
-        <div className="absolute inset-0 bg-gradient-to-r from-matte/90 via-matte/45 to-transparent md:from-matte/85 md:via-matte/35" />
-        <div className="relative mx-auto w-full max-w-6xl px-4 py-28 sm:px-5 md:px-8">
-          <p className="eyebrow">Arabian perfume decants</p>
-          <h1 className="title-serif mt-5 max-w-3xl text-[clamp(2.5rem,9vw,5.5rem)] leading-[0.92]">
-            The Art of Fine Fragrance.
-          </h1>
-          <p className="mt-6 max-w-xl text-base leading-8 text-ink/75 md:text-lg">
-            Experience iconic Arabian fragrances, beautifully prepared and poured for discovery —
-            not overwhelm.
-          </p>
-          <div className="mt-8 flex flex-wrap items-center gap-4">
-            <Link href="/shop" className="btn-gold">
-              Shop Collection
-            </Link>
-            <Link href="/about" className="btn-line">
-              Our Story
-            </Link>
+      <JsonLd
+        data={[
+          homepageJsonLd(),
+          storeJsonLd(),
+          itemListJsonLd(products, "/"),
+          faqJsonLd([...faqs]),
+        ]}
+      />
+      <section className="relative overflow-hidden pt-20 sm:pt-24">
+        <div className="mx-auto grid w-full max-w-6xl items-center gap-8 px-4 py-10 sm:px-5 sm:py-14 md:px-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.12fr)] lg:gap-14 lg:py-16">
+          <div className="order-2 lg:order-1">
+            <p className="eyebrow">RAHZAR Fine Fragrances · Pakistan</p>
+            <h1 className="title-serif mt-5 max-w-xl text-[clamp(2.4rem,7vw,4.6rem)] leading-[0.95]">
+              Original RAHZAR perfume decants, poured for real wear.
+            </h1>
+            <p className="mt-6 max-w-xl text-base leading-8 text-ink/75 md:text-lg">
+              Shop original perfumes from Afnan, Lattafa, Rasasi, and Ahmed Al Maghribi. RAHZAR
+              Perfumes fills 5ml, 10ml, 15ml, and 100ml decants and confirms every order on
+              WhatsApp.
+            </p>
+            <ul className="mt-6 flex flex-wrap gap-2">
+              {catalogPerfumeNames.map((name) => (
+                <li
+                  key={name}
+                  className="rounded-full border border-gold/25 bg-matte/80 px-3 py-1 text-[10px] font-medium uppercase tracking-[0.14em] text-ink/65"
+                >
+                  {name}
+                </li>
+              ))}
+            </ul>
+            <div className="mt-8 flex flex-wrap items-center gap-4">
+              <Link href="/shop" className="btn-gold">
+                Shop perfumes
+              </Link>
+              <Link href="/about" className="btn-line">
+                About RAHZAR
+              </Link>
+            </div>
+            <ul className="mt-10 grid gap-3 sm:grid-cols-3">
+              <li className="trust-pill justify-center">Original bottles</li>
+              <li className="trust-pill justify-center">Hand-filled decants</li>
+              <li className="trust-pill justify-center">Delivery in Pakistan</li>
+            </ul>
           </div>
-          <div className="mt-10 flex flex-wrap gap-3">
-            <span className="trust-pill">Original bottles</span>
-            <span className="trust-pill">Hand-filled decants</span>
-            <span className="trust-pill">Nationwide delivery</span>
-          </div>
+          <figure className="order-1 w-full lg:order-2">
+            <div className="hero-collection-frame">
+              <img
+                src={BRAND_HERO_IMAGE}
+                alt={BRAND_HERO_ALT}
+                width={1024}
+                height={1024}
+                fetchPriority="high"
+                decoding="async"
+                className="hero-collection-img"
+              />
+            </div>
+            <figcaption className="mt-4 text-center text-[11px] leading-6 tracking-[0.12em] text-ink/55 uppercase lg:text-left">
+              RAHZAR perfume collection · original decants in Pakistan
+            </figcaption>
+          </figure>
         </div>
-        <a href="#collections" className="hero-scroll" aria-label="Scroll to collections">
-          <ChevronDown className="h-5 w-5" strokeWidth={1.5} />
-        </a>
       </section>
 
       <BrandMarquee />
@@ -82,11 +151,11 @@ export default function HomePage() {
         id="collections"
         className="mx-auto w-full max-w-6xl scroll-mt-24 px-4 py-16 sm:px-5 sm:py-20 md:px-8"
       >
-        <p className="eyebrow">Featured collections</p>
-        <h2 className="title-serif mt-4 text-4xl md:text-5xl">Find your mood</h2>
+        <p className="eyebrow">Shop by category</p>
+        <h2 className="title-serif mt-4 text-4xl md:text-5xl">Men, women, and unisex perfumes</h2>
         <p className="section-intro mt-4">
-          Browse by character — warm orientals, soft florals, and easy unisex signatures poured in
-          5ml, 10ml, 15ml, and 100ml.
+          Browse RAHZAR perfume decants by who they are worn for. Shop Afnan 9PM, Hawas Ice, Yara,
+          The Kingdom, Khamrah Qahwa, and Kaaf in 5ml, 10ml, 15ml, and 100ml.
         </p>
         <HomeCollections />
       </section>
@@ -98,10 +167,10 @@ export default function HomePage() {
       <section className="section-glow border-y border-gold/20">
         <div className="mx-auto w-full max-w-6xl px-4 py-16 sm:px-5 sm:py-20 md:px-8">
           <p className="eyebrow">Why RAHZAR</p>
-          <h2 className="title-serif mt-4 text-4xl">Craft you can feel</h2>
+          <h2 className="title-serif mt-4 text-4xl">A perfume house you can order from</h2>
           <p className="section-intro mt-4">
-            Every order is prepared with the care you would expect from a boutique counter — not a
-            warehouse shelf.
+            RAHZAR is a working perfume shop: original juice, clear sizes, live stock, and WhatsApp
+            confirmation after payment.
           </p>
           <div className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
             {reasons.map((reason) => (
@@ -123,24 +192,38 @@ export default function HomePage() {
             <div>
               <p className="eyebrow">The house</p>
               <h2 className="title-serif mt-5 text-[clamp(2rem,5vw,3rem)] leading-tight">
-                Your next signature, in a size that feels personal.
+                RAHZAR perfume decants for everyday wear and gifting.
               </h2>
             </div>
             <div className="surface-inset p-6 md:p-8">
               <p className="text-base leading-8 text-ink/72">
-                RAHZAR is a fragrance destination. We present original scents in smaller sizes so a
-                signature can be discovered, worn, and kept close — without leaving the character of
-                the perfume behind.
+                RAHZAR Perfumes is a Pakistan perfume shop for original fragrances in smaller sizes.
+                Try a scent before a full bottle, or order 100ml when the perfume is already yours.
               </p>
               <div className="mt-8 flex flex-wrap gap-3">
                 <Link href="/shop" className="btn-gold">
                   Shop collection
                 </Link>
-                <Link href="/about" className="btn-line">
-                  About us
+                <Link href="/contact" className="btn-line">
+                  Contact us
                 </Link>
               </div>
             </div>
+          </div>
+        </div>
+      </section>
+
+      <section className="border-t border-gold/20">
+        <div className="mx-auto w-full max-w-6xl px-4 py-16 sm:px-5 sm:py-20 md:px-8">
+          <p className="eyebrow">Perfume questions</p>
+          <h2 className="title-serif mt-4 text-4xl">RAHZAR perfume FAQ</h2>
+          <div className="mt-10 grid gap-5 md:grid-cols-2">
+            {faqs.map((item) => (
+              <article key={item.question} className="surface-panel p-6">
+                <h3 className="title-serif text-2xl">{item.question}</h3>
+                <p className="mt-3 text-sm leading-7 text-ink/70">{item.answer}</p>
+              </article>
+            ))}
           </div>
         </div>
       </section>

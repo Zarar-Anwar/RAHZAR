@@ -14,7 +14,7 @@ const accountRows = [
   { label: "Account Title", value: siteConfig.bank.accountTitle },
   { label: "Account Number", value: siteConfig.bank.accountNumber },
   { label: "IBAN", value: siteConfig.bank.iban },
-] as const;
+].filter((row) => row.value && !row.value.includes("["));
 
 export function PaymentInstructions({ order }: { order: PendingOrder }) {
   const router = useRouter();

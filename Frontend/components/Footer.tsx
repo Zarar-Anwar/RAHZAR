@@ -37,11 +37,16 @@ export function Footer() {
         <div>
           <Logo />
           <p className="mt-5 max-w-sm text-sm leading-7 text-ink/70">
-            Original Arabian and international fragrances, prepared as refined decants.
+            RAHZAR Perfumes sells original perfume decants in Pakistan — Afnan 9PM, Rasasi Hawas
+            Ice, Lattafa Yara, The Kingdom, Khamrah Qahwa, and Ahmed Al Maghribi Kaaf in 5ml, 10ml,
+            15ml, and 100ml.
             Delivery {formatPkr(deliveryFee)} per order
             {freeAbove > 0 ? ` · Free at ${formatPkr(freeAbove)} and above` : ""}
             {returningOffer ? " · Free delivery on your next order after your first" : ""}.
           </p>
+          {siteConfig.whatsappNumber ? (
+            <p className="mt-3 text-sm text-ink/70">WhatsApp {siteConfig.whatsappNumber}</p>
+          ) : null}
         </div>
         <div>
           <p className="eyebrow">Explore</p>
@@ -70,7 +75,7 @@ export function Footer() {
       </div>
       <div className="border-t border-gold/15">
         <p className="mx-auto w-full max-w-6xl px-4 py-5 pb-[calc(5.5rem+env(safe-area-inset-bottom))] text-xs tracking-[0.14em] text-ink/50 uppercase sm:px-5 md:px-8">
-          © {siteConfig.copyrightYear} RAHZAR. All rights reserved.
+          © {siteConfig.copyrightYear} RAHZAR Perfumes. Original perfume decants in Pakistan.
         </p>
       </div>
     </footer>

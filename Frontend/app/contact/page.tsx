@@ -1,46 +1,56 @@
 import type { Metadata } from "next";
 import { ContactForm } from "@/components/ContactForm";
+import { JsonLd } from "@/components/JsonLd";
 import { PageIntro } from "@/components/PageIntro";
 import { SocialLinks } from "@/components/SocialLinks";
 import { siteConfig } from "@/config/site";
+import { breadcrumbJsonLd, pageMetadata } from "@/lib/seo";
 import { whatsappHref } from "@/lib/whatsapp";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
   title: "Contact",
-  description: "Reach RAHZAR on WhatsApp or through social channels.",
-};
+  description:
+    "Contact RAHZAR Perfumes for original perfume decants in Pakistan. WhatsApp, Instagram, Facebook, and TikTok for orders, sizing, and delivery questions.",
+  path: "/contact",
+});
 
 export default function ContactPage() {
-  const whatsapp = whatsappHref("Hello RAHZAR, I would like to ask about a fragrance.");
+  const whatsapp = whatsappHref("Hello RAHZAR, I would like to ask about a perfume.");
   const channels = [
     {
       label: "WhatsApp",
       href: whatsapp,
-      value: siteConfig.whatsappNumber || "Add the number in config/business.json",
+      value: siteConfig.whatsappNumber || "WhatsApp number coming soon",
     },
     {
       label: "Instagram",
       href: siteConfig.social.instagram,
-      value: siteConfig.social.instagram || "Add the link in config/business.json",
+      value: "@0fficialrahzar",
     },
     {
       label: "Facebook",
       href: siteConfig.social.facebook,
-      value: siteConfig.social.facebook || "Add the link in config/business.json",
+      value: "RAHZAR on Facebook",
     },
     {
       label: "TikTok",
       href: siteConfig.social.tiktok,
-      value: siteConfig.social.tiktok || "Add the link in config/business.json",
+      value: "@0fficialrahzar",
     },
   ];
 
   return (
     <>
+      <JsonLd
+        data={breadcrumbJsonLd([
+          { name: "RAHZAR Perfumes", path: "/" },
+          { name: "Contact", path: "/contact" },
+        ])}
+      />
       <PageIntro
-        eyebrow="Write to the house"
-        title="Contact"
-        text="Orders are confirmed on WhatsApp after payment. Social links and the business number live in one configuration file."
+        eyebrow="Talk to the house"
+        title="Contact RAHZAR Perfumes"
+        text="Ask about a perfume, confirm an order, or send your payment screenshot on WhatsApp."
       />
       <div className="mx-auto grid w-full max-w-6xl gap-12 px-4 py-12 sm:px-5 sm:py-14 md:px-8 lg:grid-cols-2">
         <section>
@@ -70,9 +80,10 @@ export default function ContactPage() {
           <SocialLinks className="mt-6" />
         </section>
         <section>
-          <h2 className="title-serif text-3xl">Message</h2>
+          <h2 className="title-serif text-3xl">Send a message</h2>
           <p className="mt-3 text-sm leading-7 text-ink/65">
-            The form checks your details on this page. It does not send mail until a backend is added.
+            Write your question here. We continue the conversation on WhatsApp so a person from
+            RAHZAR can reply.
           </p>
           <div className="mt-6">
             <ContactForm />

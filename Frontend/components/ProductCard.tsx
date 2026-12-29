@@ -2,8 +2,11 @@
 
 import Link from "next/link";
 import { useState } from "react";
+import { RatingSummary } from "@/components/RatingStars";
+import { SizeStock } from "@/components/SizeStock";
 import { useCart } from "@/context/CartProvider";
 import { useCatalog, useLiveProduct } from "@/context/CatalogProvider";
+import { useProductRating } from "@/context/ReviewsProvider";
 import { getUseOriginalProductImages } from "@/lib/catalog-store";
 import { productImageFitClass } from "@/lib/product-images";
 import { DECANT_SIZES, type DecantSize, type Product } from "@/lib/types";
@@ -15,6 +18,7 @@ export function ProductCard({ product: base }: { product: Product }) {
   const product = useLiveProduct(base);
   const useOriginal = getUseOriginalProductImages();
   const { addItem } = useCart();
+  const rating = useProductRating(product.id);
   const [size, setSize] = useState<DecantSize | null>(null);
   const [needsSize, setNeedsSize] = useState(false);
 
@@ -38,7 +42,7 @@ export function ProductCard({ product: base }: { product: Product }) {
       >
         <img
           src={product.image}
-          alt={`${product.brand} ${product.name}`}
+          alt={`${product.brand} ${product.name} perfume decant from RAHZAR`}
           className={`aspect-[4/5] w-full transition duration-700 group-hover:scale-105 ${productImageFitClass(useOriginal)}`}
         />
         <span className="pointer-events-none absolute inset-0 bg-gradient-to-t from-gold/10 via-transparent to-transparent opacity-0 transition duration-500 group-hover:opacity-100" />
@@ -51,23 +55,28 @@ export function ProductCard({ product: base }: { product: Product }) {
       </Link>
       <div className="flex flex-1 flex-col p-5 sm:p-6">
         <p className="text-[11px] uppercase tracking-[0.28em] text-muted">{product.brand}</p>
-        <h3 className="title-serif mt-2 text-[1.75rem] leading-tight">{product.name}</h3>
+        <h3 className="title-serif mt-2 text-[1.75rem] leading-tight">
+          {product.name}
+          <span className="sr-only"> perfume</span>
+        </h3>
+        {rating && rating.reviewCount > 0 ? (
+          <Link
+            href={`/product/${product.slug}#reviews`}
+            className="mt-2 inline-flex w-fit items-center hover:opacity-80"
+          >
+            <RatingSummary averageRating={rating.averageRating} reviewCount={rating.reviewCount} />
+          </Link>
+        ) : null}
         <p className="mt-3 text-base font-medium text-gold">
           {size ? formatPkr(product.sizes[size]) : `From ${formatPkr(fromPrice(product))}`}
         </p>
-        <div className="mt-2 text-center sm:text-left">
-          <p className="text-lg font-semibold tabular-nums text-ink">{inventory.listed}</p>
-          <p className="text-xs tracking-wide text-ink/55">
-            {inventory.remaining <= 0 ? "Sold out" : `${inventory.remaining} left`}
-          </p>
-        </div>
 
         <fieldset className="mt-4">
-          <legend className="text-[11px] uppercase tracking-[0.18em] text-ink/55">
+          <legend className="text-sm font-medium uppercase tracking-[0.16em] text-ink/70">
             Decant size
           </legend>
-          <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-4">
-            {DECANT_SIZES.map((option) => {
+          <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
+            {DECANT_SIZES.filter((option) => product.sizes[option] > 0).map((option) => {
               const selected = size === option;
               const block = listedStockBlock(product, option);
               const left = stockForSize(product, option);
@@ -84,14 +93,9 @@ export function ProductCard({ product: base }: { product: Product }) {
                   }}
                   className={`size-pill ${selected ? "size-pill-active" : ""} ${soldOut ? "opacity-45" : ""}`}
                 >
-                  <span className="block">{option}</span>
-                  <span className="block">{formatPkr(product.sizes[option])}</span>
-                  <span className="block text-[10px] font-semibold tabular-nums opacity-90">
-                    {block.listed}
-                  </span>
-                  <span className="block text-[10px] opacity-80">
-                    {soldOut ? "Sold out" : `${block.remaining} left`}
-                  </span>
+                  <span className="block text-base font-medium sm:text-lg">{option}</span>
+                  <span className="mt-0.5 block text-xs sm:text-sm">{formatPkr(product.sizes[option])}</span>
+                  <SizeStock listed={block.listed} remaining={block.remaining} selected={selected} />
                 </button>
               );
             })}

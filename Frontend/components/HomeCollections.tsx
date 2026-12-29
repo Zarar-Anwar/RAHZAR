@@ -13,9 +13,9 @@ const tiles: { title: string; href: string; category: Category }[] = [
 ];
 
 const fallbacks: Record<Category, string> = {
-  Men: "/images/products/sample-01.svg",
-  Women: "/images/products/sample-04.svg",
-  Unisex: "/images/products/sample-06.svg",
+  Men: "/images/products/original/afnan-9pm.jpg",
+  Women: "/images/products/original/lattafa-yara.jpg",
+  Unisex: "/images/products/original/lattafa-khamrah-qahwa.jpg",
 };
 
 export function HomeCollections() {
@@ -36,7 +36,7 @@ export function HomeCollections() {
           >
             <img
               src={image}
-              alt=""
+              alt={`${tile.title} at RAHZAR Perfumes`}
               className={`absolute inset-0 h-full w-full transition duration-700 group-hover:scale-110 ${productImageFitClass(useOriginal)}`}
             />
             <span className="absolute inset-0 bg-gradient-to-t from-gold-deep/90 via-ink/20 to-gold/10 opacity-95 transition duration-500 group-hover:opacity-100" />

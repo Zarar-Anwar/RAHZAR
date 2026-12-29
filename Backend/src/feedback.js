@@ -13,7 +13,7 @@ export function listPublicFeedback(limit = 8) {
   const cap = Math.min(24, Math.max(1, Math.round(Number(limit) || 8)));
   return db
     .prepare(
-      `SELECT f.id, f.author_name, f.author_city, f.rating, f.body, f.created_at,
+      `SELECT f.id, f.product_id, f.author_name, f.author_city, f.rating, f.body, f.created_at,
               p.brand AS product_brand, p.name AS product_name
        FROM product_feedback f
        LEFT JOIN products p ON p.id = f.product_id
@@ -22,6 +22,36 @@ export function listPublicFeedback(limit = 8) {
        LIMIT ?`,
     )
     .all(cap);
+}
+
+export function listPublicRatingSummaries() {
+  return db
+    .prepare(
+      `SELECT product_id AS productId,
+              COUNT(*) AS reviewCount,
+              ROUND(AVG(rating), 2) AS averageRating
+       FROM product_feedback
+       WHERE is_public = 1 AND product_id != '' AND product_id != 'custom'
+       GROUP BY product_id`,
+    )
+    .all();
+}
+
+export function listPublicFeedbackForProduct(productId, limit = 40) {
+  const id = String(productId || "").trim();
+  if (!id) return [];
+  const cap = Math.min(80, Math.max(1, Math.round(Number(limit) || 40)));
+  return db
+    .prepare(
+      `SELECT f.id, f.product_id, f.author_name, f.author_city, f.rating, f.body, f.created_at,
+              p.brand AS product_brand, p.name AS product_name
+       FROM product_feedback f
+       LEFT JOIN products p ON p.id = f.product_id
+       WHERE f.is_public = 1 AND f.product_id = ?
+       ORDER BY f.created_at DESC
+       LIMIT ?`,
+    )
+    .all(id, cap);
 }
 
 export function listFeedback({ productId = "" } = {}) {

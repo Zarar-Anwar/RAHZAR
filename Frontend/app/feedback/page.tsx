@@ -2,12 +2,14 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { FeedbackReviewScreen } from "@/components/FeedbackReviewScreen";
 import { PageIntro } from "@/components/PageIntro";
+import { pageMetadata } from "@/lib/seo";
 
-export const metadata: Metadata = {
-  title: "Share your review",
-  description: "One-time feedback link for RAHZAR customers.",
-  robots: { index: false, follow: false },
-};
+export const metadata: Metadata = pageMetadata({
+  title: "Share your RAHZAR perfume review",
+  description: "One-time feedback link for RAHZAR Perfumes customers.",
+  path: "/feedback",
+  index: false,
+});
 
 export default function FeedbackPage() {
   return (

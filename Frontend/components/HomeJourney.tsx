@@ -4,7 +4,7 @@ import Link from "next/link";
 const steps = [
   {
     title: "Discover",
-    text: "Browse the house, filter by mood, and open a fragrance that catches your eye.",
+    text: "Browse RAHZAR perfumes by house or category and open the fragrance you want.",
     icon: Sparkles,
   },
   {
@@ -28,7 +28,8 @@ export function HomeJourney() {
             <p className="eyebrow">The ritual</p>
             <h2 className="title-serif mt-4 text-4xl md:text-5xl">From browse to doorstep</h2>
             <p className="section-intro mt-4">
-              A quiet boutique flow — no rush, no noise. Just scent, size, and a human confirmation.
+              Choose a RAHZAR perfume, pick a decant size, then confirm the order on WhatsApp after
+              payment.
             </p>
           </div>
           <Link href="/shop" className="btn-gold shrink-0">

@@ -116,6 +116,19 @@ body::before {
       linear-gradient(125deg, rgba(255, 254, 251, 0.98) 0%, rgba(255, 244, 228, 0.92) 55%, rgba(245, 232, 216, 0.88) 100%);
   }
 
+  .hero-collection-frame {
+    @apply overflow-hidden rounded-sm border border-gold/40 bg-matte p-2 shadow-[0_18px_48px_rgba(26,20,16,0.12)] sm:p-3;
+    background: linear-gradient(145deg, #fffefb 0%, #fff4e8 55%, #f7eadb 100%);
+  }
+
+  .hero-collection-img {
+    @apply block h-auto w-full rounded-[2px];
+    aspect-ratio: 1 / 1;
+    object-fit: contain;
+    object-position: center;
+    image-rendering: auto;
+  }
+
   .page-hero-band::after {
     content: "";
     position: absolute;
@@ -159,7 +172,7 @@ body::before {
   }
 
   .size-pill {
-    @apply min-h-11 rounded-sm border border-gold/30 bg-matte/80 px-1 py-2 text-center text-[11px] leading-4 tracking-[0.04em] transition duration-300 hover:border-gold hover:bg-soft;
+    @apply min-h-[5.75rem] rounded-sm border border-gold/30 bg-matte/80 px-1.5 py-2.5 text-center text-sm leading-5 tracking-[0.03em] transition duration-300 hover:border-gold hover:bg-soft;
   }
 
   .size-pill-active {

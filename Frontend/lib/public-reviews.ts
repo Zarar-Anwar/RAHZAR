@@ -2,12 +2,14 @@ import { siteConfig } from "@/config/site";
 
 export type PublicReview = {
   id: number;
+  productId?: string;
   authorName: string;
   authorCity: string;
   rating: number;
   body: string;
   productBrand: string;
   productName: string;
+  createdAt?: string;
 };
 
 function apiBase() {

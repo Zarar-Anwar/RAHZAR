@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { JsonLd } from "@/components/JsonLd";
 import { ProductDetail } from "@/components/ProductDetail";
 import { getProductBySlug, products } from "@/data/products";
+import { breadcrumbJsonLd, pageMetadata, productJsonLd, productKeywords } from "@/lib/seo";
 
 export function generateStaticParams() {
   return products.map((product) => ({ slug: product.slug }));
@@ -14,11 +16,14 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { slug } = await params;
   const product = getProductBySlug(slug);
-  if (!product) return { title: "Fragrance" };
-  return {
-    title: product.name,
+  if (!product) return { title: "Perfume" };
+  return pageMetadata({
+    title: `${product.brand} ${product.name} Perfume`,
     description: product.description,
-  };
+    keywords: productKeywords(product),
+    path: `/product/${product.slug}`,
+    image: product.imageOriginal || product.image,
+  });
 }
 
 export default async function ProductPage({
@@ -29,5 +34,19 @@ export default async function ProductPage({
   const { slug } = await params;
   const product = getProductBySlug(slug);
   if (!product) notFound();
-  return <ProductDetail product={product} />;
+  return (
+    <>
+      <JsonLd
+        data={[
+          productJsonLd(product),
+          breadcrumbJsonLd([
+            { name: "RAHZAR Perfumes", path: "/" },
+            { name: "Shop", path: "/shop" },
+            { name: `${product.brand} ${product.name}`, path: `/product/${product.slug}` },
+          ]),
+        ]}
+      />
+      <ProductDetail product={product} />
+    </>
+  );
 }

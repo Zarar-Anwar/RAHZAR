@@ -17,7 +17,8 @@ export function formatPkr(amount: number) {
 }
 
 export function fromPrice(product: Product) {
-  return Math.min(...Object.values(product.sizes));
+  const prices = Object.values(product.sizes).filter((price) => price > 0);
+  return prices.length > 0 ? Math.min(...prices) : 0;
 }
 
 export function unitPrice(product: Product, size: DecantSize) {

@@ -18,7 +18,7 @@ export function ShopCatalog() {
   const { products } = useCatalog();
   const params = useSearchParams();
   const router = useRouter();
-  const [query, setQuery] = useState("");
+  const [query, setQuery] = useState(params.get("q") ?? "");
   const [brand, setBrand] = useState("All");
   const [category, setCategory] = useState<Category | "All">(
     isCategory(params.get("category")) ? (params.get("category") as Category) : "All",
@@ -28,6 +28,8 @@ export function ShopCatalog() {
   useEffect(() => {
     const value = params.get("category");
     setCategory(isCategory(value) ? value : "All");
+    const search = params.get("q");
+    if (search) setQuery(search);
   }, [params]);
 
   function selectCategory(next: Category | "All") {
@@ -119,7 +121,7 @@ export function ShopCatalog() {
           );
         })}
         <p className="w-full text-xs tracking-[0.14em] text-ink/50 uppercase sm:ml-auto sm:w-auto">
-          {visible.length} {visible.length === 1 ? "fragrance" : "fragrances"}
+          {visible.length} {visible.length === 1 ? "perfume" : "perfumes"}
         </p>
       </div>
 

@@ -18,6 +18,21 @@ const categories: Record<string, Category> = {
   Unisex: "Unisex",
 };
 
+const perfumeCopy: Record<string, string> = {
+  "afnan-9pm":
+    "Afnan 9PM original perfume from RAHZAR. A men's fragrance poured from a sealed bottle into 5ml, 10ml, 15ml, or a full 100ml perfume.",
+  "rasasi-hawas-ice":
+    "Rasasi Hawas Ice original perfume from RAHZAR. A fresh men's fragrance available as a 5ml, 10ml, or 15ml perfume decant, or as a 100ml bottle.",
+  "ahmed-al-maghribi-kaaf":
+    "Ahmed Al Maghribi Kaaf original perfume from RAHZAR. Hand-filled perfume decants in 5ml, 10ml, and 15ml, plus the full 100ml bottle.",
+  "lattafa-khamrah-qahwa":
+    "Lattafa Khamrah Qahwa original perfume from RAHZAR. A unisex fragrance sold as perfume decants from 5ml to 15ml, or as a 100ml bottle.",
+  "lattafa-the-kingdom":
+    "Lattafa The Kingdom original perfume from RAHZAR. A women's fragrance available in 5ml, 10ml, 15ml, and 100ml perfume sizes.",
+  "lattafa-yara":
+    "Lattafa Yara original perfume from RAHZAR. A women's fragrance poured from a sealed bottle into 5ml, 10ml, 15ml, or 100ml.",
+};
+
 function sizeField(sizes: (typeof catalog.products)[number]["sizes"], ml: number) {
   return sizes.find((size) => size.ml === ml);
 }
@@ -30,6 +45,14 @@ function stockFor(sizes: (typeof catalog.products)[number]["sizes"], ml: number)
   return sizeField(sizes, ml)?.stock ?? 0;
 }
 
+function descriptionFor(item: (typeof catalog.products)[number]) {
+  if (perfumeCopy[item.id]) return perfumeCopy[item.id];
+  if (item.description && item.description !== "Decanted from sealed original branded perfume") {
+    return item.description;
+  }
+  return `${item.brand} ${item.name} original perfume, hand-decanted by RAHZAR Perfumes. Choose 5ml, 10ml, 15ml, or a full 100ml bottle.`;
+}
+
 export const staticProducts: Product[] = catalog.products
   .filter((item) => item.isActive)
   .map((item, index) => ({
@@ -38,11 +61,8 @@ export const staticProducts: Product[] = catalog.products
     brand: item.brand,
     name: item.name,
     category: categories[item.audience] ?? "Unisex",
-    description:
-      item.description ??
-      item.authenticity ??
-      "Decanted from an original branded perfume.",
-    image: bottleArt[index % bottleArt.length],
+    description: descriptionFor(item),
+    image: ORIGINAL_PRODUCT_IMAGES[item.id] ?? bottleArt[index % bottleArt.length],
     imageTheme: bottleArt[index % bottleArt.length],
     imageOriginal: ORIGINAL_PRODUCT_IMAGES[item.id],
     featured: true,

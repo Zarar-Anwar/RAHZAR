@@ -48,17 +48,7 @@ export function HomeProof() {
     };
   }, []);
 
-  if (reviews === null) {
-    return (
-      <section className="relative overflow-hidden border-t border-gold/25 section-glow">
-        <div className="mx-auto w-full max-w-6xl px-4 py-16 sm:px-5 sm:py-20 md:px-8">
-          <p className="text-sm text-ink/50">Loading reviews…</p>
-        </div>
-      </section>
-    );
-  }
-
-  if (reviews.length === 0) {
+  if (!reviews || reviews.length === 0) {
     return null;
   }
 

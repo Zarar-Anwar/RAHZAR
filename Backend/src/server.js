@@ -39,6 +39,8 @@ import {
   listFeedback,
   listInvitesForOrder,
   listPublicFeedback,
+  listPublicFeedbackForProduct,
+  listPublicRatingSummaries,
   submitFeedbackViaInvite,
   updateFeedback,
 } from "./feedback.js";
@@ -200,11 +202,10 @@ app.options("/api/delivery-quote", (_request, response) => {
   response.sendStatus(204);
 });
 
-app.get("/api/feedback/public", (request, response) => {
-  corsPublic(response);
-  const limit = Number(request.query.limit) || 8;
-  const rows = listPublicFeedback(limit).map((row) => ({
+function mapPublicReview(row) {
+  return {
     id: row.id,
+    productId: row.product_id || "",
     authorName: row.author_name,
     authorCity: row.author_city || "",
     rating: row.rating,
@@ -212,11 +213,52 @@ app.get("/api/feedback/public", (request, response) => {
     productBrand: row.product_brand || "",
     productName: row.product_name || "",
     createdAt: row.created_at,
-  }));
-  response.json({ reviews: rows });
+  };
+}
+
+app.get("/api/feedback/public", (request, response) => {
+  corsPublic(response);
+  const limit = Number(request.query.limit) || 8;
+  response.json({ reviews: listPublicFeedback(limit).map(mapPublicReview) });
 });
 
 app.options("/api/feedback/public", (_request, response) => {
+  response.set("Access-Control-Allow-Origin", "*");
+  response.set("Access-Control-Allow-Methods", "GET, OPTIONS");
+  response.sendStatus(204);
+});
+
+app.get("/api/feedback/ratings", (_request, response) => {
+  corsPublic(response);
+  response.json({
+    ratings: listPublicRatingSummaries().map((row) => ({
+      productId: row.productId,
+      reviewCount: row.reviewCount,
+      averageRating: Number(row.averageRating) || 0,
+    })),
+  });
+});
+
+app.options("/api/feedback/ratings", (_request, response) => {
+  response.set("Access-Control-Allow-Origin", "*");
+  response.set("Access-Control-Allow-Methods", "GET, OPTIONS");
+  response.sendStatus(204);
+});
+
+app.get("/api/feedback/product/:productId", (request, response) => {
+  corsPublic(response);
+  const productId = String(request.params.productId || "").trim();
+  const reviews = listPublicFeedbackForProduct(productId).map(mapPublicReview);
+  const summary = listPublicRatingSummaries().find((row) => row.productId === productId);
+  response.json({
+    productId,
+    reviewCount: summary?.reviewCount ?? reviews.length,
+    averageRating: Number(summary?.averageRating) || 0,
+    reviews,
+  });
+});
+
+app.options("/api/feedback/product/:productId", (_request, response) => {
   response.set("Access-Control-Allow-Origin", "*");
   response.set("Access-Control-Allow-Methods", "GET, OPTIONS");
   response.sendStatus(204);

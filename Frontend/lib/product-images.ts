@@ -22,10 +22,9 @@ export function resolveProductImage(
   product: Product,
   useOriginal: boolean,
 ): string {
-  if (useOriginal) {
-    const original = originalImageFor(product);
-    if (original) return original;
-  }
+  const original = originalImageFor(product);
+  if (original && useOriginal !== false) return original;
+  if (original) return original;
   return themeImageFor(product);
 }
 
